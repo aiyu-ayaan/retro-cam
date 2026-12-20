@@ -3,6 +3,7 @@ package com.aiyu.retrocam.core.camera
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
+import android.location.Location
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
@@ -26,18 +27,18 @@ object PhotoSaver {
         ExifInterface.TAG_LENS_MODEL,
     )
 
-    fun save(context: Context, bitmap: Bitmap, sourceJpeg: ByteArray, takenAt: Date = Date()): Uri {
+    fun save(context: Context, bitmap: Bitmap, sourceJpeg: ByteArray, takenAt: Date = Date(), location: Location? = null): Uri {
         val temp = File.createTempFile("capture", ".jpg", context.cacheDir)
         try {
             temp.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 100, it)) { "JPEG encode failed" } }
-            copyExif(sourceJpeg, temp, takenAt)
+            copyExif(sourceJpeg, temp, takenAt, location)
             return insert(context, temp, takenAt)
         } finally {
             temp.delete()
         }
     }
 
-    private fun copyExif(sourceJpeg: ByteArray, target: File, takenAt: Date) {
+    private fun copyExif(sourceJpeg: ByteArray, target: File, takenAt: Date, location: Location?) {
         val src = ExifInterface(ByteArrayInputStream(sourceJpeg))
         val dst = ExifInterface(target)
         // Blank tags are skipped: a blank OffsetTimeOriginal made MediaStore store datetaken = -1, which put every
@@ -48,6 +49,7 @@ object PhotoSaver {
             .forEach { tag -> if (dst.getAttribute(tag).isNullOrBlank()) dst.setAttribute(tag, offset) }
         dst.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString()) // pixels are upright
         dst.setAttribute(ExifInterface.TAG_SOFTWARE, "RetroCam")
+        location?.let(dst::setGpsInfo)
         dst.saveAttributes()
     }
 

@@ -13,6 +13,13 @@ object Prefs {
     fun tipsSeen(context: Context) = prefs(context).getBoolean("tips_seen", false)
     fun setTipsSeen(context: Context) = prefs(context).edit().putBoolean("tips_seen", true).apply()
 
+    /** Photos carry the phone's last known location in EXIF. Off until the user turns it on and grants the permission. */
+    fun geotag(context: Context) = prefs(context).getBoolean("geotag", false)
+    fun setGeotag(context: Context, on: Boolean) = prefs(context).edit().putBoolean("geotag", on).apply()
+    fun haptics(context: Context) = prefs(context).getBoolean("haptics", true)
+    fun setHaptics(context: Context, on: Boolean) = prefs(context).edit().putBoolean("haptics", on).apply()
+    fun resetTips(context: Context) = prefs(context).edit().putBoolean("tips_seen", false).apply()
+
     data class Settings(
         val camera: String?, val flash: Int, val date: Boolean, val aspect: Aspect,
         val frame: Boolean, val timer: Int, val grid: Boolean,

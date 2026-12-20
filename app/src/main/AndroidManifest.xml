@@ -4,6 +4,11 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Photos go to MediaStore (minSdk 29, scoped storage): no storage permission needed. -->
 
+    <!-- Only used when Settings -> Add location to photos is on. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
     <!-- The film pipeline renders in an ES 3.0 context (docs/05). -->
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />

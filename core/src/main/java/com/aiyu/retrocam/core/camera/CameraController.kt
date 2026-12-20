@@ -15,6 +15,7 @@ import androidx.camera.core.Camera
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.MeteringPoint
 import android.graphics.BitmapFactory
+import android.location.Location
 import android.net.Uri
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
@@ -207,7 +208,7 @@ class CameraController(context: Context, initial: Filter) {
     }
 
     /** Takes one photo with the current look and saves it. Returns its MediaStore Uri. */
-    suspend fun capture(dateStamp: Boolean, aspect: Aspect = Aspect.THREE_FOUR, frame: Boolean = false, watermark: WatermarkSpec? = null): Uri {
+    suspend fun capture(dateStamp: Boolean, aspect: Aspect = Aspect.THREE_FOUR, frame: Boolean = false, watermark: WatermarkSpec? = null, location: Location? = null): Uri {
         val capture = checkNotNull(imageCapture) { "Camera not bound" }
         val look = filter
         val amount = strength
@@ -219,7 +220,7 @@ class CameraController(context: Context, initial: Filter) {
         return withContext(Dispatchers.IO) {
             try {
                 photo = Finish.apply(photo, aspect, dateStamp, frame, watermark)
-                PhotoSaver.save(appContext, photo, jpeg)
+                PhotoSaver.save(appContext, photo, jpeg, location = location)
             } finally {
                 photo.recycle()
             }

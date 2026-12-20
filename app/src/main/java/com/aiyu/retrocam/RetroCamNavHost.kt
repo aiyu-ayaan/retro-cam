@@ -37,6 +37,7 @@ sealed interface Route {
     @Serializable data object Camera : Route
     @Serializable data object Print : Route
     @Serializable data object Gallery : Route
+    @Serializable data object Settings : Route
     @Serializable data class Viewer(val photoId: Long) : Route
     @Serializable data class Editor(val uri: String) : Route
 }
@@ -91,6 +92,7 @@ fun RetroCamNavHost(start: Route) {
                         CameraScreen(
                             filters,
                             onOpenPrint = { nav.navigate(Route.Print) },
+                            onOpenSettings = { nav.navigate(Route.Settings) },
                             onOpenPhoto = { id -> nav.navigate(if (id != null) Route.Viewer(id) else Route.Gallery) },
                         )
                     }
@@ -129,6 +131,13 @@ fun RetroCamNavHost(start: Route) {
                             onSaved = { saved ->
                                 nav.navigate(Route.Viewer(ContentUris.parseId(saved))) { popUpTo<Route.Viewer> { inclusive = true } }
                             },
+                        )
+                    }
+                }
+                composable<Route.Settings> {
+                    NavScreen(this) {
+                        com.aiyu.retrocam.settings.SettingsScreen(
+                            onBack = { nav.popBackStack() },
                         )
                     }
                 }

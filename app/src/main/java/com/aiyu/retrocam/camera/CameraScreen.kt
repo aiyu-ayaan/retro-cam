@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Grid3x3
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.PhotoSizeSelectLarge
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TouchApp
@@ -156,10 +157,18 @@ import java.time.LocalDate
  * strip of cameras (each look is a camera), then gallery, shutter and lens flip.
  */
 @Composable
-fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit, onOpenPhoto: (Long?) -> Unit) {
+fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit, onOpenSettings: () -> Unit, onOpenPhoto: (Long?) -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
-    val haptics = LocalHapticFeedback.current
+    val systemHaptics = LocalHapticFeedback.current
+    // Settings -> Haptics is read at each use, so it takes effect without reopening the camera.
+    val haptics = remember(systemHaptics) {
+        object : androidx.compose.ui.hapticfeedback.HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                if (Prefs.haptics(context)) systemHaptics.performHapticFeedback(hapticFeedbackType)
+            }
+        }
+    }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val reduced = rememberReducedMotion()
@@ -257,7 +266,10 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit, onOpenPhoto: (L
             countdown = 0
             if (!reduced) launch { flashOverlay.snapTo(0.85f); flashOverlay.animateTo(0f, tween(150)) }
             try {
-                val uri = controller.capture(dateOn, aspect, frame, Prefs.settings(context).watermarkSpec)
+                val uri = controller.capture(
+                    dateOn, aspect, frame, Prefs.settings(context).watermarkSpec,
+                    location = if (Prefs.geotag(context)) com.aiyu.retrocam.core.camera.LastLocation.get(context) else null,
+                )
                 lastUri = uri
                 val big = withContext(Dispatchers.IO) { runCatching { context.contentResolver.loadThumbnail(uri, Size(1080, 1080), null) }.getOrNull() }
                 if (reduced || big == null) thumb = big else print = big
@@ -404,6 +416,7 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit, onOpenPhoto: (L
                     MoreItem(Icons.Rounded.CalendarToday, stringResource(R.string.more_date), null, dateOn) { dateOn = !dateOn },
                     MoreItem(Icons.Rounded.Approval, stringResource(R.string.more_watermark), null, saved.watermark) { more = false; onOpenPrint() },
                     MoreItem(Icons.Rounded.Lightbulb, stringResource(R.string.more_tips), null, false) { more = false; tips = true },
+                    MoreItem(Icons.Rounded.Settings, stringResource(R.string.settings_title), null, false) { more = false; onOpenSettings() },
                 ),
                 onDismiss = { more = false },
             )
