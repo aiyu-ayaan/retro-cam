@@ -21,9 +21,10 @@ Update the matching doc and tick `development/TODO.md` whenever a change lands.
 ## Layout
 
 - `apps/android/`: Gradle project with the same layout and versions as `domus/apps/android`. Modules: `app`
-  (screens), `core` (CameraX, GL pipeline, film recipes, saving; no UI), `ui-shared` (theme and components).
-  It is only a scaffold so far: wrapper, launcher icon and `core/.../film/FilmStock.kt`. There are no build
-  files yet (TODO Phase 1).
+  (screens), `core` (CameraX, GL pipeline, saving; no UI), `ui-shared` (theme, motion, components),
+  `filters/api` (`FilmStock`, `FilterProvider`, `Filters`) and one module per look in `filters/<id>/`.
+  A new look is a new folder only: settings and the app include every `filters/*` module automatically
+  (see docs/05 "Filter modules").
 - `development/`: docs and TODO.
 - `reference/proccd/`: decompiled ProCCD sources and extracted assets. **Gitignored. Never commit it, and never
   copy code, shaders, LUTs or names from it.** Read it for techniques only.

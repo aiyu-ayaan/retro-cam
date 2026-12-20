@@ -16,11 +16,27 @@ apps/android/
 minSdk 29 (scoped storage), targetSdk 36, compileSdk 37, Java 17. Expressive opt-ins are set in the `kotlin {}`
 blocks, as in domus. A baseline-profile module, like domus has, is backlog.
 
+## Filter modules
+
+```
+filters/api/        com.aiyu.retrocam.filter   FilmStock (parameters), FilterProvider, Filter, Filters
+filters/<id>/       com.aiyu.retrocam.filter.<id>   one look: a FilterProvider + its META-INF/services entry
+```
+
+- Plain Kotlin/JVM modules (`kotlin.jvm` plugin): no Android, unit-testable, cheap to build.
+- `settings.gradle.kts` includes every `filters/*` folder that has a `build.gradle.kts`, and `app` depends on all of
+  them except `api`. `Filters.all` loads the providers with `ServiceLoader`, sorted by `order` (built-ins use steps
+  of 10), and fails fast on a duplicate id. `FiltersTest` (app) pins the built-in list.
+- **New look** from existing parameters: copy a folder under `filters/`, change the id, class and values. No other edit.
+- **New effect for one look**: the provider's optional `extraPass` (GLSL ES 1.00 fragment source) runs after the
+  shared final pass on preview and capture. Uniforms: `sampler2D uTex`, `vec2 uRes`, `float uStrength`,
+  `float uSeed`; varying `vec2 vUV`. The pipeline compiles it once per look (Phase 2).
+- **New effect for every look**: add a parameter to `FilmStock` (default = off) and to the shared shader.
+
 ## core packages
 
 | Package | Classes | Job |
 |---------|---------|-----|
-| `film` | `FilmStock` | look parameters and the eight v1 stocks |
 | `gl` | `Shaders`, `GlUtil`, `FilmPipeline`, `FilmEffect`, `FilmSurfaceProcessor`, `OffscreenProcessor`, `TexMatrix` | GLSL sources, program/FBO helpers, the pass chain, CameraX `CameraEffect` + `SurfaceProcessor` for the live preview, EGL pbuffer processor for captures |
 | `camera` | `CameraController`, `PhotoSaver`, `DateStamp` | binding Preview + ImageCapture, capture → process → save, EXIF copy |
 

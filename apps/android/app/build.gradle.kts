@@ -85,4 +85,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json) // type-safe navigation routes
+    // Every look module (see settings.gradle.kts); found at runtime through ServiceLoader.
+    rootProject.childProjects["filters"]?.childProjects?.values
+        ?.filter { it.name != "api" }
+        ?.forEach { implementation(it) }
+
+    testImplementation(libs.junit)
 }

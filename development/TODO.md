@@ -13,7 +13,8 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 - [ ] Review the docs (owner)
 
 ## Phase 1 — Project setup (`apps/android`)
-- [x] Wrapper (Gradle 9.7.1), launcher icon, `core/.../film/FilmStock.kt`
+- [x] Wrapper (Gradle 9.7.1), launcher icon, `FilmStock`
+- [x] Filter modules: `filters/api` + one module per look, auto-included, found by `ServiceLoader`
 - [x] `settings.gradle.kts`, root and module `build.gradle.kts`, `libs.versions.toml` (versions in [05](docs/05-architecture.md))
 - [x] `app` manifest (CAMERA, `largeHeap`, GLES 3), dev/prod flavors
 - [x] `./gradlew :app:assembleDevDebug` builds

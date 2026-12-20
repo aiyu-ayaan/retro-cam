@@ -2,7 +2,8 @@
 
 Every look is one set of parameters fed to one shader pipeline. There are no LUT images, so the preview and a
 50 MP capture render the same look. Parameter definitions are in
-`apps/android/core/src/main/java/com/aiyu/retrocam/core/film/FilmStock.kt`.
+`apps/android/filters/api/src/main/kotlin/com/aiyu/retrocam/filter/FilmStock.kt`; each stock below is its own
+module in `apps/android/filters/<id>/`.
 
 ## Order of operations
 

@@ -21,6 +21,7 @@ android {
 }
 
 dependencies {
+    api(project(":filters:api")) // the pipeline reads FilmStock uniforms
     api(libs.kotlinx.coroutines.android)
     api(libs.camerax.core)
     implementation(libs.camerax.camera2)
