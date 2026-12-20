@@ -1,0 +1,5 @@
+*.apk
+*.apkm
+
+# Decompiled reference app (study only, never commit)
+reference/
