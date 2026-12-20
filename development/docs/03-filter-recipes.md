@@ -138,3 +138,25 @@ A global **strength** slider (0–100 %) mixes each look with the clean image.
 - Halation in grading: https://mixinglight.com/color-tutorial/emulating-film-halation-in-davinci-resolve
 - CCD smear and blooming physics: https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7808534 ,
   https://www.mpb.com/en-us/content/kit-guides/learn-differences-between-ccd-and-cmos-sensors
+
+## Camera character (2026-12-20)
+
+Device feedback: the looks read as "a photo with a filter". What makes a picture read as *taken by* an old camera is
+the camera's own artefacts, so the shared shader gained them (all in `FilmStock`, all procedural):
+
+| Parameter | What it emulates | Shader |
+|-----------|------------------|--------|
+| `slope` / `offset` / `power` | per-channel film curve (ASC CDL): colour crossovers, warm shadows with cool highlights | display space, after tone |
+| `hueShift` / `hueSat` | six hue bands (R Y G C B M): film's own hue renderings (teal greens, orange skin) | HSV, smooth band weights, greys untouched |
+| `grainColor` | separate grain clumps per dye layer (colour speckle in negative film shadows) | three offset value noises |
+| `jpeg` | early in-camera JPEG at ~2 MP: luma smoothed toward its 8x8 block where flat, 4:2:0 blotchy chroma | block sized to a 1200 px short side |
+| `smear` | interline-CCD vertical smear: a clipped light streaks its whole column | column average of the bloom buffer, gated on luminance |
+| `distortion` | barrel distortion of a cheap wide lens, corners kept | radial remap; bloom follows it |
+| `hotspot` | on-camera flash: bright centre, dark falloff | linear light, before crosstalk |
+
+Fourteen cameras now: CCD '03, Party Flash, Phone 2004, Sunny 200, Soft 400, Tungsten 800, Daylight Cine, Slide 64,
+Instant, Throwaway, Expired, X-Pro, Mono 400, Sepia Print.
+
+Tune with `tools/look-lab` (renders the real shaders on a desktop GPU). It caught three bugs the phone driver had
+let through: a reserved word (`flat`), reversed `smoothstep` edges (undefined in GLSL; made skin turn blue), and an
+implicit float-to-vec2 cast.
