@@ -70,6 +70,7 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 - [ ] Manual ISO / shutter / white balance via Camera2Interop (as the reference app does)
 - [x] Tap to focus and expose, zoom stops (ultra-wide / 1x / 2x / 5x), face detection with face-priority 3A
 - [ ] Timer, grid, CameraX Extensions (Night/HDR), ZSL mode
+- [x] Settings screen (location tagging, haptics, tips, permissions), Updates and About screens
 - [ ] Settings persistence (DataStore); last stock remembered
 - [ ] Landscape and large-screen layout; baseline-profile module
 - [ ] Video

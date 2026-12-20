@@ -21,7 +21,7 @@
 
 RetroCam captures at the sensor's maximum resolution, runs the photo through a film or early-digital look on the GPU, and saves a JPEG at quality 100 with the original EXIF. The viewfinder shows the same look live, so what you see is what you get.
 
-**No ads, no paywall, no account, no network access.** The app works fully offline.
+**No ads, no paywall, no account.** Photos never leave the phone. The app works fully offline; the only network use is the optional update check against this repository's GitHub releases.
 
 ## Highlights
 
@@ -31,30 +31,31 @@ RetroCam captures at the sensor's maximum resolution, runs the photo through a f
 - **Rotation-aware capture**, watermark and print preview.
 - **Gallery and editor**: browse your shots and re-apply a look.
 - **Saved to `Pictures/RetroCam`** through MediaStore, so no storage permission is needed.
+- **Settings, Updates and About screens**: location tagging (off by default), haptics, permissions, an in-app updater with Stable, Beta and Alpha channels, and a developer card.
 - **Material 3 Expressive UI**: Jetpack Compose, dynamic colour, 48 dp touch targets, reduced motion respected.
 - **Modular looks**: a new look is a new folder under `filters/`; the app and settings pick it up automatically.
 
+## Screenshots
+
+| Settings | Updates | About |
+|:---:|:---:|:---:|
+| <img src="screenshots/settings.jpg" width="240" alt="Settings screen" /> | <img src="screenshots/updates.jpg" width="240" alt="Updates screen" /> | <img src="screenshots/about.jpg" width="240" alt="About screen" /> |
+| Location tagging, haptics, tips, permissions | Check, download and install from GitHub releases | Version, privacy, developer and source |
+
 ## Film stocks
 
-| Look | Feel |
-|---|---|
-| CCD '03 | Early-2000s pocket digicam, cyan skies, hard clip |
-| Sunny 200 | Warm consumer colour negative |
-| Soft 400 | Pastel portrait negative, kind to skin |
-| Tungsten 800 | Night cinema stock, red halation |
-| Daylight Cine | Low-contrast cinema negative, teal and orange |
-| Instant | Integral instant film, faded, teal greens |
-| Throwaway | 27-shot disposable: plastic lens, flash falloff |
-| Expired | Out-of-date film, shifted dyes, leaks |
-| Mono 400 | Classic black-and-white, punchy grain |
-| Sepia Print | Toned silver print from a family album |
-| Slide 64 | Old reversal film, deep reds, inky shadows |
-| X-Pro | Slide film in negative chemistry, acid colour |
-| Party Flash | On-camera flash at night, bright faces, black corners |
-| Phone 2004 | VGA camera phone, mushy and green |
-| Natsu '99 | Overexposed summer film, airy pastels, soft glow |
-| Showa Print | Faded family-album colour print from the seventies |
-| Tokyo '96 | Nineties consumer 400 film, minilab scan, teal shadows |
+Every look rendered from the same synthetic test scene (skin tones, colour patches, grey ramp, grass, night lights) by the [look lab](tools/look-lab/README.md), which runs the app's own shaders. Real photos will differ, but the character of each stock shows.
+
+<p align="center"><img src="screenshots/filters-contact.jpg" alt="All 17 film stocks side by side" /></p>
+
+| | | |
+|:---:|:---:|:---:|
+| <img src="screenshots/filters/original.jpg" width="260" alt="Original" /><br><b>Original</b><br>Untouched scene | <img src="screenshots/filters/ccd03.jpg" width="260" alt="CCD '03" /><br><b>CCD '03</b><br>Early-2000s pocket digicam, cyan skies, hard clip | <img src="screenshots/filters/gold200.jpg" width="260" alt="Sunny 200" /><br><b>Sunny 200</b><br>Warm consumer colour negative |
+| <img src="screenshots/filters/soft400.jpg" width="260" alt="Soft 400" /><br><b>Soft 400</b><br>Pastel portrait negative, kind to skin | <img src="screenshots/filters/tung800.jpg" width="260" alt="Tungsten 800" /><br><b>Tungsten 800</b><br>Night cinema stock, red halation | <img src="screenshots/filters/cine50.jpg" width="260" alt="Daylight Cine" /><br><b>Daylight Cine</b><br>Low-contrast cinema negative, teal and orange |
+| <img src="screenshots/filters/instant.jpg" width="260" alt="Instant" /><br><b>Instant</b><br>Integral instant film, faded, teal greens | <img src="screenshots/filters/dispo.jpg" width="260" alt="Throwaway" /><br><b>Throwaway</b><br>27-shot disposable: plastic lens, flash falloff | <img src="screenshots/filters/expired.jpg" width="260" alt="Expired" /><br><b>Expired</b><br>Out-of-date film, shifted dyes, leaks |
+| <img src="screenshots/filters/mono400.jpg" width="260" alt="Mono 400" /><br><b>Mono 400</b><br>Classic black-and-white, punchy grain | <img src="screenshots/filters/sepia.jpg" width="260" alt="Sepia Print" /><br><b>Sepia Print</b><br>Toned silver print from a family album | <img src="screenshots/filters/slide64.jpg" width="260" alt="Slide 64" /><br><b>Slide 64</b><br>Old reversal film, deep reds, inky shadows |
+| <img src="screenshots/filters/xpro.jpg" width="260" alt="X-Pro" /><br><b>X-Pro</b><br>Slide film in negative chemistry, acid colour | <img src="screenshots/filters/flash.jpg" width="260" alt="Party Flash" /><br><b>Party Flash</b><br>On-camera flash at night, bright faces, black corners | <img src="screenshots/filters/vga.jpg" width="260" alt="Phone 2004" /><br><b>Phone 2004</b><br>VGA camera phone, mushy and green |
+| <img src="screenshots/filters/natsu.jpg" width="260" alt="Natsu '99" /><br><b>Natsu '99</b><br>Overexposed summer film, airy pastels, soft glow | <img src="screenshots/filters/showa.jpg" width="260" alt="Showa Print" /><br><b>Showa Print</b><br>Faded family-album colour print from the seventies | <img src="screenshots/filters/tokyo96.jpg" width="260" alt="Tokyo '96" /><br><b>Tokyo '96</b><br>Nineties consumer 400 film, minilab scan, teal shadows |
 
 Effect maths and pass order: [filter recipes](development/docs/03-filter-recipes.md).
 
@@ -88,8 +89,8 @@ flowchart LR
 
 | Module | Role |
 |---|---|
-| `app` | Screens, navigation, onboarding. Flavors `dev` (`.dev` suffix) and `prod`. |
-| `core` | CameraX, GL film pipeline, editing, gallery, saving. No UI. |
+| `app` | Screens (camera, gallery, editor, settings, updates, about), navigation, onboarding. Flavors `dev` (`.dev` suffix) and `prod`. |
+| `core` | CameraX, GL film pipeline, editing, gallery, saving, release updater. No UI. |
 | `ui-shared` | `MaterialExpressiveTheme`, motion, shared components. |
 | `filters/api` | `FilmStock`, `FilterProvider`, `Filters`. |
 | `filters/<id>` | One module per look. Included automatically by `settings.gradle.kts`. |
@@ -123,4 +124,4 @@ Start with the [docs index](development/docs/README.md) and the [task list](deve
 
 ## Privacy
 
-Everything stays on the device. RetroCam requests only the camera permission and has no network code.
+Photos and settings stay on the device. RetroCam asks for the camera permission, and for location only if you turn on *Add location to photos*. The only network calls are the update check (one GET of the public release list, on start if enabled, at most hourly) and the developer card on the About screen. Updates are installed by the system installer, which always asks first.
