@@ -3,3 +3,13 @@
 
 # Decompiled reference app (study only, never commit)
 reference/
+*.iml
+.gradle
+.kotlin/
+build/
+local.properties
+.idea/
+keystore.properties
+*.jks
+*.keystore
+bin/

@@ -3,7 +3,7 @@ package com.aiyu.retrocam.filter
 import java.util.ServiceLoader
 
 /**
- * One filter module's entry point. Each look lives in its own module under `apps/android/filters/<id>/`
+ * One filter module's entry point. Each look lives in its own module under `filters/<id>/`
  * and lists its provider in `META-INF/services/com.aiyu.retrocam.filter.FilterProvider`.
  * Settings and the app pick up every folder in `filters/` on their own, so a new look needs no edit elsewhere.
  */

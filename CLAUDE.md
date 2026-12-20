@@ -20,7 +20,7 @@ Update the matching doc and tick `development/TODO.md` whenever a change lands.
 
 ## Layout
 
-- `apps/android/`: Gradle project with the same layout and versions as `domus/apps/android`. Modules: `app`
+- Repo root: Gradle project with the same layout and versions as `domus/apps/android`. Modules: `app`
   (screens), `core` (CameraX, GL pipeline, saving; no UI), `ui-shared` (theme, motion, components),
   `filters/api` (`FilmStock`, `FilterProvider`, `Filters`) and one module per look in `filters/<id>/`.
   A new look is a new folder only: settings and the app include every `filters/*` module automatically
@@ -45,6 +45,6 @@ Update the matching doc and tick `development/TODO.md` whenever a change lands.
 ## Build (once Phase 1 lands)
 
 ```bash
-cd apps/android && ./gradlew :app:assembleDevDebug
+./gradlew :app:assembleDevDebug
 ./gradlew :core:testDebugUnitTest
 ```

@@ -12,7 +12,7 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 - [x] Decompile `base.apk` with jadx 1.5.7 and document the capture and render classes — [02 §7](docs/02-reverse-engineering.md#7-decompile-jadx-157); output in `reference/proccd/` (gitignored)
 - [ ] Review the docs (owner)
 
-## Phase 1 — Project setup (`apps/android`)
+## Phase 1 — Project setup (`./`)
 - [x] Wrapper (Gradle 9.7.1), launcher icon, `FilmStock`
 - [x] Brand: Instant logo kit, new launcher icon, element-by-element animated splash (`docs/08-brand.md`, #9)
 - [x] Filter modules: `filters/api` + one module per look, auto-included, found by `ServiceLoader`

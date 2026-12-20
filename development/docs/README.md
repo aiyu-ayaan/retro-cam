@@ -20,5 +20,5 @@ only to learn which effect modules a look like this needs. Its code, shaders, LU
 
 - Research and docs: done. The APK is decompiled (jadx 1.5.7); output is stored locally in `reference/proccd/`
   (gitignored, never committed). Findings are in [02 §7](02-reverse-engineering.md#7-decompile-jadx-157).
-- Implementation: Phase 1 under way. `apps/android/` builds (`:app:assembleDevDebug`); looks are separate
-  modules under `apps/android/filters/` ([05](05-architecture.md#filter-modules)).
+- Implementation: Phase 1 under way. `` builds (`:app:assembleDevDebug`); looks are separate
+  modules under `filters/` ([05](05-architecture.md#filter-modules)).

@@ -15,7 +15,7 @@ import moderngl
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(__file__).resolve().parents[2] / "apps/android"
+ROOT = Path(__file__).resolve().parents[2]
 SHADERS = ROOT / "core/src/main/java/com/aiyu/retrocam/core/gl/Shaders.kt"
 STOCK = ROOT / "filters/api/src/main/kotlin/com/aiyu/retrocam/filter/FilmStock.kt"
 BLOOM_LONG_SIDE = 448

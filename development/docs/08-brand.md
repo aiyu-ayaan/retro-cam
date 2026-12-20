@@ -81,7 +81,7 @@ development/brand/
   logo/web/           favicon.ico/.svg, 16/32/48 px, apple-touch, 192/512, maskable, webmanifest, head snippet
   presentation.html   final board (slides/ = PNG per slide)
   concepts/           rejected directions (Stamp R, Cookie Lens) and earlier drafts of Instant
-apps/android/app/src/main/res/
+app/src/main/res/
   drawable/ic_launcher_foreground.xml   launcher + themed (monochrome) icon, same paths at scale 0.25
   drawable/splash_mark.xml              animated splash
   values/colors.xml                     brand_gold, brand_red, brand_paper

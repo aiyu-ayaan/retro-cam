@@ -3,7 +3,7 @@
 ## Gradle layout (same as `domus/apps/android`)
 
 ```
-apps/android/
+
   settings.gradle.kts      rootProject "RetroCam"; include :app, :core, :ui-shared
   gradle/libs.versions.toml  agp 9.4.0, kotlin 2.4.10, compose BOM 2026.08.00,
                              material3 1.5.0-alpha26, graphics-shapes 1.0.1, CameraX 1.7.0, exifinterface 1.4.1

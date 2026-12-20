@@ -29,4 +29,4 @@ A camera app with a retro feel whose output is never worse than the phone's own 
 - Kotlin, Jetpack Compose, Material 3 Expressive (`material3` 1.5.0-alpha26).
 - CameraX 1.7.0 (Preview + ImageCapture).
 - OpenGL ES 3.0 context with GLSL ES 1.00 shaders for the film pipeline.
-- Same Gradle layout and versions as the `domus` Android app: `apps/android` with `app`, `core`, `ui-shared`.
+- Same Gradle layout and versions as the `domus` Android app, at the repo root, with `app`, `core`, `ui-shared`.
