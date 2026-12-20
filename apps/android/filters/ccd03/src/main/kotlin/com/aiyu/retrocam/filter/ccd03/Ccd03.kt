@@ -8,13 +8,13 @@ class Ccd03 : FilterProvider {
     override val stock = FilmStock(
         id = "ccd03", name = "CCD '03", tagline = "Early-2000s pocket digicam, cyan skies, hard clip",
         swatch = 0xFF7FB3D5 to 0xFFE8EEF2,
-        exposure = 0.3f, temperature = -0.3f, tint = -0.08f,
-        slope = floatArrayOf(0.96f, 1.0f, 1.08f), offset = floatArrayOf(-0.01f, 0.0f, 0.02f), power = floatArrayOf(1.05f, 1.0f, 0.94f),
-        hueShift = floatArrayOf(0f, -4f, -6f, -6f, -12f, 0f), hueSat = floatArrayOf(0.1f, 0.1f, 0.25f, 0.25f, 0.3f, 0f),
-        highlightRolloff = 0f, bloom = 0.22f, bloomThreshold = 0.75f,
-        contrast = 0.35f, saturation = 1.15f,
-        shadowTint = floatArrayOf(-0.02f, 0.02f, 0.05f),
-        smear = 0.6f, distortion = 0.2f, softness = 0.4f, sharpen = 1.0f, aberration = 0.002f, vignette = 0.22f,
-        jpeg = 0.4f, chromaNoise = 0.8f, grain = 0.12f, dateStamp = true,
+        exposure = 0.1f, temperature = -0.18f, tint = -0.04f,
+        slope = floatArrayOf(0.97f, 1f, 1.05f), offset = floatArrayOf(0f, 0f, 0.015f), power = floatArrayOf(1.03f, 1f, 0.96f),
+        hueShift = floatArrayOf(-3f, -4f, -6f, -6f, -10f, 0f), hueSat = floatArrayOf(0.15f, 0.1f, 0.25f, 0.3f, 0.35f, 0f),
+        highlightRolloff = 0f, bloom = 0.12f, bloomThreshold = 0.85f,
+        contrast = 0.3f, saturation = 1.2f,
+        shadowTint = floatArrayOf(-0.01f, 0.01f, 0.03f),
+        smear = 0.4f, distortion = 0.15f, softness = 0.35f, sharpen = 1f, aberration = 0.0025f, vignette = 0.15f,
+        jpeg = 0.35f, chromaNoise = 0.6f, grain = 0.08f, dateStamp = true,
     )
 }

@@ -9,8 +9,8 @@ class FiltersTest {
     fun everyFilterModuleIsFoundInOrder() {
         assertEquals(
             listOf(
-                "ccd03", "flash", "vga", "gold200", "soft400", "tung800", "cine50", "slide64",
-                "instant", "dispo", "expired", "xpro", "mono400", "sepia",
+                "tokyo96", "natsu", "ccd03", "flash", "vga", "gold200", "soft400", "tung800", "cine50", "slide64",
+                "instant", "dispo", "showa", "expired", "xpro", "mono400", "sepia",
             ),
             Filters.all.map { it.stock.id },
         )

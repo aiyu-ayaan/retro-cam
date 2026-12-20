@@ -62,6 +62,7 @@ data class FilmStock(
     val smear: Float = 0f,             // CCD vertical smear: bright lights bleed a streak up and down their column
     // Extras.
     val lightLeak: Float = 0f,
+    val dust: Float = 0f,              // white specks and hairs of a scanned negative (0 .. 1)
     val dateStamp: Boolean = false,
 ) {
     companion object {

@@ -108,6 +108,7 @@ uniform float uGrainPx;
 uniform float uChroma;
 uniform float uLeak;
 uniform vec2 uLeakPos;
+uniform float uDust;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -131,6 +132,14 @@ float vnoise(vec2 p) {
     float c = hash12(i + vec2(0.0, 1.0));
     float d = hash12(i + vec2(1.0, 1.0));
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+// Film grain: per-cell values with a triangular distribution, interpolated linearly. Crisp like scanned grain,
+// where smooth value noise reads as soft digital blotches.
+float tri(vec2 i) { return hash12(i) + hash12(i + 19.19) - 1.0; }
+float grainNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    return mix(mix(tri(i), tri(i + vec2(1.0, 0.0)), f.x), mix(tri(i + vec2(0.0, 1.0)), tri(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 vec3 src(vec2 t) { return texture2D(uTex, t).rgb; }
 // Input coordinate of an output position, for effects that sample elsewhere in the frame.
@@ -213,16 +222,21 @@ void main() {
     }
     lin = uMix * lin;
     vec3 b = texture2D(uBloom, buv).rgb;
-    lin += b * uBloomAmt + dot(b, LUMA) * uHalColor * uHalation;
+    // Halation is the red fringe the film base reflects back around a light, not a tint on the light itself.
+    float fringe = dot(b, LUMA) * (1.0 - smoothstep(0.35, 0.85, dot(lin, LUMA)));
+    lin += b * uBloomAmt + fringe * uHalColor * uHalation;
     if (uSmear > 0.0) {
-        // Interline CCD: charge from a clipped light leaks into its whole column during readout.
+        // Interline CCD: charge from a clipped light leaks into its whole column during readout. Only a source
+        // narrower than the neighbour gap streaks: a bright sky or wall is as bright next door and adds nothing.
         vec3 col = vec3(0.0);
-        // Gated on luminance so only hot lights streak, not bright sky or saturated colour.
-        for (int i = 0; i < 24; i++) {
-            vec3 s = texture2D(uBloom, vec2(buv.x, (float(i) + 0.5) / 24.0)).rgb;
-            col += s * smoothstep(0.3, 0.7, dot(s, LUMA));
+        float gap = 0.08 * min(uRes.x, uRes.y) / uRes.x; // 8 % of the short side, in bloom-buffer x
+        for (int i = 0; i < 16; i++) {
+            float y = (float(i) + 0.5) / 16.0;
+            vec3 s = texture2D(uBloom, vec2(buv.x, y)).rgb;
+            float side = max(dot(texture2D(uBloom, vec2(buv.x - gap, y)).rgb, LUMA), dot(texture2D(uBloom, vec2(buv.x + gap, y)).rgb, LUMA));
+            col += s * smoothstep(0.6, 0.95, dot(s, LUMA)) * (1.0 - smoothstep(0.05, 0.3, side));
         }
-        lin += col / 24.0 * uSmear * 6.0;
+        lin += col / 16.0 * uSmear * 6.0;
     }
     vec3 y = max(lin - 0.6, 0.0) / 0.4;
     vec3 rolled = mix(lin, 0.6 + 0.4 * y / (1.0 + y), step(0.6, lin));
@@ -256,19 +270,57 @@ void main() {
     // Vignette (aspect-correct) and light leak (screen blend).
     vec2 v = (vUV - 0.5) * uRes / min(uRes.x, uRes.y);
     c *= mix(1.0, 1.0 - smoothstep(0.2, 0.8, length(v)), uVignette);
-    vec3 leak = uLeak * (1.0 - smoothstep(0.0, 0.6, distance(vUV, uLeakPos))) * vec3(1.0, 0.45, 0.15);
-    c = 1.0 - (1.0 - c) * (1.0 - clamp(leak, 0.0, 1.0));
+    if (uLeak > 0.0) {
+        // Light through the camera back's seal: a streaky band from one film edge, hot yellow at the edge
+        // cooling to red as it soaks into the frame.
+        bool across = uLeakPos.y < 0.001 || uLeakPos.y > 0.999;
+        float depth = across ? abs(vUV.y - uLeakPos.y) : abs(vUV.x - uLeakPos.x);
+        float along = across ? vUV.x - uLeakPos.x : vUV.y - uLeakPos.y;
+        float streak = 0.75 + 0.5 * vnoise(vec2(along * 9.0, depth * 1.5) + uLeakPos * 31.0);
+        float k = exp(-along * along / 0.05) * exp(-depth / 0.22) * streak;
+        vec3 hue = mix(vec3(0.95, 0.12, 0.04), vec3(1.0, 0.72, 0.28), smoothstep(0.25, 0.9, k));
+        c = 1.0 - (1.0 - c) * (1.0 - clamp(uLeak * k * hue * 1.3, 0.0, 1.0));
+    }
+    if (uDust > 0.0) {
+        // Dust and hairs on the scanned negative print as white specks and threads. Seeded by the leak position:
+        // fixed while previewing (no flicker), new on each capture.
+        float cellPx = min(uRes.x, uRes.y) / 28.0;
+        vec2 dp = gl_FragCoord.xy / cellPx;
+        vec2 id = floor(dp) + floor(uLeakPos * 97.0);
+        vec3 h = hash32(id);
+        float spot = 0.0;
+        if (h.x < uDust * 0.03) {
+            float r = (0.6 + 2.4 * h.y * h.y) * 28.0 / 1200.0; // 0.6..3 px of a 1200 px short side, in cells
+            vec2 ctr = 0.2 + 0.6 * hash32(id + 7.7).xy;
+            spot = 1.0 - smoothstep(r * 0.4, r, length(fract(dp) - ctr));
+        }
+        // Hairs: short, wavy, thin arcs, one or two per frame.
+        float hairPx = cellPx * 4.0;
+        vec2 hp = gl_FragCoord.xy / hairPx;
+        vec2 hid = floor(hp) + floor(uLeakPos * 53.0);
+        vec3 hh = hash32(hid + 3.3);
+        if (hh.x < uDust * 0.04) {
+            vec2 q = fract(hp) - (0.35 + 0.3 * hash32(hid + 9.1).xy);
+            float a = atan(q.y, q.x) - hh.z * 6.2832;
+            float rad = 0.1 + 0.15 * hh.y + 0.015 * sin(a * 5.0 + hh.z * 20.0);
+            float w = 0.6 * 7.0 / 1200.0; // 0.6 px of a 1200 px short side, in hair cells
+            spot = max(spot, (1.0 - smoothstep(w * 0.5, w * 1.5, abs(length(q) - rad))) * smoothstep(0.55, 0.9, cos(a)) * 0.7);
+        }
+        c = mix(c, vec3(0.97, 0.97, 0.94), spot * 0.85);
+    }
 
-    // Noise: grain sized relative to the frame, strongest in shadows; per-channel sensor noise in the shadows.
+    // Noise: grain sized relative to the frame, most visible in the mid-tones and fading out in clipped whites;
+    // per-channel sensor noise in the shadows.
     vec2 g = gl_FragCoord.xy / uGrainPx + uSeed * vec2(17.3, 31.7);
-    float n = (vnoise(g) + 0.5 * vnoise(g * 2.03 + 7.1)) / 1.5 - 0.5;
+    float n = 0.75 * grainNoise(g) + 0.35 * grainNoise(g * 2.1 + 7.1);
     vec3 grain = vec3(n);
     if (uGrainColor > 0.0) {
         // Each dye layer has its own grain clumps: colour speckle in the shadows of colour negative film.
-        vec3 dyes = vec3(n, vnoise(g + 41.7) - 0.5, vnoise(g + 83.3) - 0.5);
+        vec3 dyes = vec3(n, 0.75 * grainNoise(g + 41.7) + 0.35 * grainNoise(g * 2.1 + 3.9), 0.75 * grainNoise(g + 83.3) + 0.35 * grainNoise(g * 2.1 + 11.3));
         grain = mix(grain, dyes, uGrainColor);
     }
-    c += grain * 2.0 * uGrain * 0.12 * mix(1.0, 0.4, l);
+    l = dot(clamp(c, 0.0, 1.0), LUMA);
+    c += grain * uGrain * 0.2 * mix(0.6, 1.0, 4.0 * l * (1.0 - l)) * (1.0 - smoothstep(0.9, 1.0, l));
     c += (hash32(gl_FragCoord.xy + uSeed * 53.7) - 0.5) * uChroma * 0.15 * (1.0 - l);
 
     gl_FragColor = vec4(clamp(mix(orig, c, uStrength), 0.0, 1.0), 1.0);

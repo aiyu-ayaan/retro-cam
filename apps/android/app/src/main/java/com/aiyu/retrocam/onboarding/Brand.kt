@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aiyu.retrocam.R
 import com.aiyu.retrocam.SharedKeys
+import com.aiyu.retrocam.ui.retroBackground
 import com.aiyu.retrocam.ui.components.FilmLens
 import com.aiyu.retrocam.ui.motion.rememberReducedMotion
 import com.aiyu.retrocam.ui.motion.sharedBoundsOrSelf
@@ -82,7 +83,8 @@ fun SwatchStrip(swatches: List<Color>, modifier: Modifier = Modifier) {
 /** Onboarding page: [content] scrolls (large text, landscape), [action] stays pinned at the bottom in thumb reach. */
 @Composable
 fun OnboardingPage(modifier: Modifier = Modifier, action: @Composable ColumnScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    // The shared backdrop (ui/Chrome.kt): onboarding, camera, gallery and editor sit on the same amber glow.
+    Column(modifier.fillMaxSize().retroBackground().safeDrawingPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,

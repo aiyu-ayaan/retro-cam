@@ -121,3 +121,42 @@ The earlier digicam skin (brushed metal, rubber keys) is gone.
 The UI is portrait-locked in v1; Android 16+ ignores this on sw600dp+. Plan: on medium and expanded widths, place the
 controls in a vertical rail beside a centred viewfinder (canonical supporting-pane layout). Icons counter-rotate
 with device orientation, like the system camera.
+
+## One system, gallery, editor, focus lock (2026-12-20)
+
+Feedback: the landing page and the camera screen did not look like one app. Every screen now shares
+`app/.../ui/Chrome.kt`:
+
+- **Backdrop** `retroBackground()`: the landing page's amber glow (primaryContainer 38 %) fading into
+  surfaceContainerLowest by 38 % of the height. Used by onboarding (through `OnboardingPage`), camera, gallery,
+  viewer and editor.
+- **Wordmark** `WordmarkSmall`: the spaced amber RETROCAM of the landing page, in the camera's top bar and above
+  every screen title (`RetroTopBar`).
+- **Controls** `RoundIcon`: 48 dp tonal discs (amber when active), as on the camera's top bar.
+- **Shapes**: cards and panels 20 dp, the viewfinder and large photos 20 dp (was 4 dp), tiles 8 dp.
+  `Panel` sets `onSurface` as the content colour (a bare Box left slider labels black).
+
+**Focus and exposure.** Tap: focus and meter at the point; a bracket box, a lock and a sun on a vertical line
+appear beside it (left of the box near the right edge) and hide after 3 s. Drag up or down anywhere on the picture
+while it shows, or on the line, to set brightness (exposure compensation across the camera's full range, 0 = metered).
+Long press, or the lock: AE/AF lock (`FocusMeteringAction.disableAutoCancel`), with an "AE/AF LOCK" label at the top;
+a new tap or a camera switch unlocks. The line exposes progress semantics for TalkBack.
+
+**Gallery** (`gallery/GalleryScreen.kt`). The camera's last-photo button opens the newest photo; the grid button in the
+viewer shows the film roll: RetroCam's photos from MediaStore (`core/gallery/PhotoStore`, Pictures/RetroCam, no
+permission: an app reads what it created), grouped by day. The viewer swipes between photos, pinch or double-tap zooms,
+a tap hides the controls; Share, Edit, Details (date, resolution, size, file) and Delete (confirmed; photos from an
+earlier install go through `MediaStore.createDeleteRequest`).
+
+**Editor** (`edit/EditScreen.kt`, engine `core/edit/PhotoEditor`). Four tabs: Looks (any of the 17 looks plus
+strength), Adjust (exposure, contrast, saturation, warmth, tint, fade, glow, sharpness, grain, vignette, light leak,
+dust), Crop (rotate 90° both ways, mirror, Original / 1:1 / 4:5 / 3:4 / 9:16 / 3:2 / 16:9) and Print (date stamp,
+instant frame). Adjustments are a second pass of the same film shader with a `FilmStock` built from the sliders, so
+there is no second image pipeline. Preview renders on the GPU at 1600 px; hold the photo to see the original.
+Save renders the full-size photo and stores it as a new photo with the original's EXIF; the original is never
+changed. Leaving with changes asks first.
+
+**Zoom dial.** The stops row (0.6 · 1 · 2 · 5) is the resting state. Hold a stop, or slide sideways on the row, and
+an arc dial rises over the bottom of the viewfinder: log-scale ticks across the camera's range, the stops labelled,
+the exact ratio in amber under a fixed mark. Sliding left zooms in, right zooms out (the whole range in about 90 %
+of the screen width), with a haptic tick at each stop; lifting the finger closes it. A plain tap still jumps to a stop.

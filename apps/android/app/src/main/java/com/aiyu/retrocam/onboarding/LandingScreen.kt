@@ -41,11 +41,7 @@ import androidx.annotation.StringRes
 @Composable
 fun LandingScreen(swatches: List<Color>, onStart: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.primaryContainer.copy(alpha = 0.45f), colors.surface, colors.surface))),
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         // A fixed share of the window (min 200 dp) so the page scrolls instead of clipping at large text sizes.
         val hero = (maxHeight * 0.34f).coerceAtLeast(200.dp).coerceAtMost(maxWidth * 0.72f)
         OnboardingPage(action = {

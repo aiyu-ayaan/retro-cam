@@ -24,12 +24,21 @@ import com.aiyu.retrocam.onboarding.PermissionScreen
 import com.aiyu.retrocam.ui.motion.LocalSharedTransitionScope
 import com.aiyu.retrocam.ui.motion.NavScreen
 import kotlinx.serialization.Serializable
+import android.content.ContentUris
+import android.net.Uri
+import androidx.navigation.toRoute
+import com.aiyu.retrocam.edit.EditScreen
+import com.aiyu.retrocam.gallery.GalleryScreen
+import com.aiyu.retrocam.gallery.ViewerScreen
 
 sealed interface Route {
     @Serializable data object Landing : Route
     @Serializable data object Permission : Route
     @Serializable data object Camera : Route
     @Serializable data object Print : Route
+    @Serializable data object Gallery : Route
+    @Serializable data class Viewer(val photoId: Long) : Route
+    @Serializable data class Editor(val uri: String) : Route
 }
 
 /** Shared-element keys. The lens flies Landing -> Permission -> Camera, where it grows into the viewfinder. */
@@ -78,7 +87,50 @@ fun RetroCamNavHost(start: Route) {
                 }
                 // Container transform into the viewfinder: the screen itself only fades.
                 composable<Route.Camera>(enterTransition = { fadeIn(effects) }) {
-                    NavScreen(this) { CameraScreen(filters, onOpenPrint = { nav.navigate(Route.Print) }) }
+                    NavScreen(this) {
+                        CameraScreen(
+                            filters,
+                            onOpenPrint = { nav.navigate(Route.Print) },
+                            onOpenPhoto = { id -> nav.navigate(if (id != null) Route.Viewer(id) else Route.Gallery) },
+                        )
+                    }
+                }
+                composable<Route.Gallery> {
+                    NavScreen(this) {
+                        GalleryScreen(
+                            onBack = { nav.popBackStack() },
+                            onOpen = { nav.navigate(Route.Viewer(it.id)) },
+                        )
+                    }
+                }
+                composable<Route.Viewer> { entry ->
+                    val route = entry.toRoute<Route.Viewer>()
+                    NavScreen(this) {
+                        ViewerScreen(
+                            route.photoId,
+                            onBack = { nav.popBackStack() },
+                            onGrid = {
+                                // The grid sits under the viewer: go back to it if it is there, else open it.
+                                if (!nav.popBackStack<Route.Gallery>(inclusive = false)) {
+                                    nav.navigate(Route.Gallery) { popUpTo<Route.Viewer> { inclusive = true } }
+                                }
+                            },
+                            onEdit = { nav.navigate(Route.Editor(it.uri.toString())) },
+                        )
+                    }
+                }
+                composable<Route.Editor> { entry ->
+                    val route = entry.toRoute<Route.Editor>()
+                    NavScreen(this) {
+                        EditScreen(
+                            Uri.parse(route.uri), filters,
+                            onClose = { nav.popBackStack() },
+                            // Show the new photo: replace the viewer that opened the editor.
+                            onSaved = { saved ->
+                                nav.navigate(Route.Viewer(ContentUris.parseId(saved))) { popUpTo<Route.Viewer> { inclusive = true } }
+                            },
+                        )
+                    }
                 }
                 composable<Route.Print> {
                     NavScreen(this) { com.aiyu.retrocam.camera.PrintScreen(onBack = { nav.popBackStack() }) }

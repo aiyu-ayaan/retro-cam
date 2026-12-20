@@ -42,6 +42,12 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 - [ ] Camera screen: viewfinder, floating toolbar, morphing film picker, shutter + LoadingIndicator, thumbnail, flip
 - [ ] Strength sheet, flash modes, date toggle, volume-key shutter, haptics, reduced motion
 - [ ] Accessibility pass ([06](docs/06-ui-design.md) checklist)
+- [x] One visual system across onboarding, camera, gallery, editor (`ui/Chrome.kt`, [06](docs/06-ui-design.md#one-system-gallery-editor-focus-lock-2026-12-20))
+- [x] Focus box with AE/AF lock (long press or lock icon) and brightness slider (exposure compensation)
+- [x] Zoom dial: hold or slide on the zoom stops for a log-scale arc dial
+- [x] In-app gallery: film roll grid, viewer with share, edit, details, delete
+- [x] Editor: looks + strength, 12 adjustments, rotate / mirror / crop, date stamp and frame; saves a copy
+- [ ] Device check: focus lock and brightness on back and front cameras; editor save at 50 MP (memory)
 
 - [ ] First capture verified on device (file saved, EXIF, orientation)
 
@@ -50,6 +56,8 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 - [ ] Preview and capture look parity per stock
 - [ ] Full-resolution capture: 12 MP and 50 MP, timing and memory, no OOM
 - [ ] Tune all eight stocks against reference shots ([03 tuning](docs/03-filter-recipes.md#tuning-method-v1-task))
+- [x] Retro film pass in the look lab: smear fix, scan grain, halation fringe, edge leak, dust; Tokyo '96, Natsu '99, Showa Print ([03](docs/03-filter-recipes.md#retro-film-pass-2026-12-20), #7)
+- [ ] Retro film pass on device: shader compiles on the phone, preview frame rate, preview vs capture per look (#7)
 
 ## Backlog
 - [ ] Keep-original toggle; HEIF 10-bit / PNG output; Ultra HDR gain-map passthrough

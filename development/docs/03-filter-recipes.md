@@ -23,7 +23,7 @@ input (sRGB)
  ├─ to display (pow 1/2.2)
  ├─ contrast curve, fade (black lift)
  ├─ split tone (shadow / highlight tints), saturation or mono    display space
- ├─ vignette, light leak (screen)
+ ├─ vignette, light leak (screen), scan dust
  ├─ grain (luma-weighted), chroma noise
  └─ strength mix with the original, clamp
  (capture only) date stamp drawn on the bitmap
@@ -45,7 +45,9 @@ desaturation of pure primaries without dulling neutrals (rows sum to 1).
    `h = max(lin − threshold, 0) / (1 − threshold)`.
 2. **Separable Gaussian** (9 taps, H then V, two iterations with growing spacing). The buffer size is fixed, so
    the glow radius is a fixed fraction of the frame on both preview and capture.
-3. **Compose** in linear light: `lin += b·bloom + luma(b)·halationColor·halation`.
+3. **Compose** in linear light: `lin += b·bloom + fringe·halationColor·halation`, with
+   `fringe = luma(b)·(1 − smoothstep(0.35, 0.85, luma(lin)))`: the red shows around a light, not on it (adding it on
+   the light itself tinted whole skies pink).
    `halationColor ≈ (1.0, 0.25, 0.08)`. Real halation is red because the red-sensitive layer is deepest and
    gets most of the light reflected off the film base. CineStill-style stocks use about `(1.2, 0.03, 0.03)`.
    An alternative mask (ComfyUI halation node): `0.75·max(r,g,b) + 0.25·luma`, so saturated neon glows too. Try this when tuning.
@@ -82,12 +84,13 @@ gives the 2–3 px halo of early in-camera JPEG sharpening.
 Aspect-correct radius `d` from the centre. `c *= mix(1, smoothstep(0.8, 0.2, d), vignette)`.
 
 ### Grain (film)
-- Value noise on cells of `grainPx = max(1, grainSize · shortSide / 1080)` output pixels, 2 octaves, so grain has
-  the same size relative to the frame on the preview and the capture.
+- Cells of `grainPx = max(1, grainSize · shortSide / 1080)` output pixels, so grain has the same size relative to
+  the frame on the preview and the capture. Each cell holds a triangular-distributed value (sum of two hashes) and
+  cells are interpolated linearly, 2 octaves: crisp like a film scan. Smoothstep value noise read as soft blotches.
 - Hash: Dave Hoskins "hash without sine" (`fract(p3·.1031)` form). `sin()` hashes break at large coordinates on
   mobile GPUs.
-- Amplitude is luma-weighted: strongest in shadows and mid-tones, almost none in the brightest whites:
-  `c += n · grain · 0.12 · mix(1.0, 0.4, l)`.
+- Amplitude peaks in the mid-tones and fades out in clipped whites:
+  `c += n · grain · 0.2 · mix(0.6, 1, 4l(1−l)) · (1 − smoothstep(0.9, 1, l))`.
 - Seed changes per preview frame (live grain) and is random per capture.
 
 ### Chroma noise (CCD)
@@ -96,8 +99,15 @@ sensor. A fuller version (backlog) re-mosaics to Bayer RGGB, adds per-site noise
 reference app's `blooming/` module does.
 
 ### Light leak
-A warm radial gradient from a random edge point, screen-blended:
-`leak · smoothstep(0.6, 0, dist(uv, p)) · (1.0, 0.45, 0.15)`.
+Light through the camera back's seal: a band from a random point on one film edge, screen-blended.
+`k = exp(−along²/0.05) · exp(−depth/0.22) · streak`, where `depth` is the distance into the frame, `along` the
+distance along the edge and `streak` value noise stretched along the edge. Colour runs from red (0.95, 0.12, 0.04)
+where the leak is faint to hot yellow (1, 0.72, 0.28) at its core.
+
+### Scan dust
+`dust` (0–1): white specks (0.6–3 px) on a grid of 1/28 of the short side, plus a few short wavy hairs on a
+4× coarser grid, as dust on a scanned negative prints. Seeded by the leak position, so the dust stays put while
+previewing and changes with each capture.
 
 ### Date stamp
 Classic orange 7-segment text, `'YY MM DD`, at the bottom right, height ≈ 3.5 % of the short side, with a slight
@@ -150,7 +160,7 @@ the camera's own artefacts, so the shared shader gained them (all in `FilmStock`
 | `hueShift` / `hueSat` | six hue bands (R Y G C B M): film's own hue renderings (teal greens, orange skin) | HSV, smooth band weights, greys untouched |
 | `grainColor` | separate grain clumps per dye layer (colour speckle in negative film shadows) | three offset value noises |
 | `jpeg` | early in-camera JPEG at ~2 MP: luma smoothed toward its 8x8 block where flat, 4:2:0 blotchy chroma | block sized to a 1200 px short side |
-| `smear` | interline-CCD vertical smear: a clipped light streaks its whole column | column average of the bloom buffer, gated on luminance |
+| `smear` | interline-CCD vertical smear: a clipped light streaks its whole column | column average of the bloom buffer, gated on luminance; only sources narrower than 8 % of the short side (brighter than both neighbours at that gap), so skies and walls do not streak |
 | `distortion` | barrel distortion of a cheap wide lens, corners kept | radial remap; bloom follows it |
 | `hotspot` | on-camera flash: bright centre, dark falloff | linear light, before crosstalk |
 
@@ -160,3 +170,24 @@ Instant, Throwaway, Expired, X-Pro, Mono 400, Sepia Print.
 Tune with `tools/look-lab` (renders the real shaders on a desktop GPU). It caught three bugs the phone driver had
 let through: a reserved word (`flat`), reversed `smoothstep` edges (undefined in GLSL; made skin turn blue), and an
 implicit float-to-vec2 cast.
+
+## Retro film pass (2026-12-20)
+
+Device feedback: the looks still read as a phone photo with a grade. On real photos in the look lab the causes were:
+smear turned any bright sky into full-height bars (CCD '03, Party Flash, Phone 2004); grain was too faint and too
+smooth to read as film; halation tinted bright skies pink; the leak was a round blob; and every look kept the phone's
+crisp HDR detail. The fixes are in the modules above (smear gate, scan grain, halation fringe, edge leak, `dust`),
+and every look got more softness (0.3–0.6 for film) so detail sits like a 35 mm scan.
+
+The lineup leans on Japanese snapshots of the nineties and the Heisei digicam era. New looks:
+
+| Look | Inspiration | Defining traits |
+|------|-------------|-----------------|
+| **Tokyo '96** (default, first) | consumer 400 colour negative, minilab scan | +0.25 EV, teal-green lifted shadows (offset G/B), magenta-leaning highlights and reds (red hue −6°), emerald greens (green hue +14°), cyan sky (blue −8°), soft shoulder, halation 0.3, grain 0.6, dust 0.3 |
+| **Natsu '99** | overexposed summer film, airy pastels | +0.55 EV, roll-off 1, contrast −0.2, fade 0.07, cyan-green shadows, glow (bloom 0.3 at 0.6), halation 0.4, softness 0.5 |
+| **Showa Print** | faded 1970s family-album colour print | cyan dye lost (magenta-red cast), yellowed whites (B slope 0.86), dull olive greens, sat 0.75, fade 0.1, dust 0.5 |
+
+Throwaway became a 27-shot disposable with Tokyo '96 colour, a plastic lens (distortion, CA, softness) and a weak
+flash falloff (`hotspot` 0.25). CCD '03 is now a bright, cool digicam with a cyan sky, hard clip and sharpening halo,
+not a blown-out frame. Seventeen looks in all.
+

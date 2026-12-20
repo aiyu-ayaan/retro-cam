@@ -190,7 +190,7 @@ class Pipeline:
             "uHotspot": s["hotspot"], "uDistortion": s["distortion"], "uSmear": s["smear"],
             "uSharpen": s["sharpen"], "uAberration": s["aberration"], "uVignette": s["vignette"],
             "uGrain": s["grain"], "uGrainPx": max(1.0, s["grainSize"] * short / 1080), "uChroma": s["chromaNoise"],
-            "uLeak": s["lightLeak"], "uLeakPos": leak,
+            "uLeak": s["lightLeak"], "uLeakPos": leak, "uDust": s["dust"],
         }
         missing = [k for k in p if k.startswith("u") and k not in u]
         if missing:

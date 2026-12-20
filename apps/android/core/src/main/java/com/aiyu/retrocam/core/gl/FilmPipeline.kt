@@ -134,6 +134,7 @@ internal class FilmPipeline {
         GLES30.glUniform1f(p.loc("uGrainPx"), max(1f, s.grainSize * short / 1080f))
         GLES30.glUniform1f(p.loc("uChroma"), s.chromaNoise)
         GLES30.glUniform1f(p.loc("uLeak"), s.lightLeak)
+        GLES30.glUniform1f(p.loc("uDust"), s.dust)
         val leak = leakPosition(leakSeed)
         GLES30.glUniform2f(p.loc("uLeakPos"), leak.first, leak.second)
     }

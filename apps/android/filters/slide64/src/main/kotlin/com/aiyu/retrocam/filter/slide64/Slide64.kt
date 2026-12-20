@@ -13,6 +13,7 @@ class Slide64 : FilterProvider {
         hueShift = floatArrayOf(-4f, 0f, -8f, 0f, 6f, 0f), hueSat = floatArrayOf(0.1f, 0.1f, -0.1f, 0f, 0.2f, 0f),
         highlightRolloff = 0.5f, bloom = 0.1f,
         contrast = 0.5f, saturation = 1.15f,
-        vignette = 0.3f, grain = 0.25f, grainColor = 0.4f,
+        softness = 0.2f, vignette = 0.3f,
+        grain = 0.22f, grainColor = 0.4f,
     )
 }

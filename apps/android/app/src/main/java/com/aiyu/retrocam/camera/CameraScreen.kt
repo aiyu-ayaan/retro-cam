@@ -55,6 +55,17 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.runtime.rememberUpdatedState
 import kotlin.math.abs
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.text.drawText
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import kotlin.math.roundToInt
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.DragIndicator
@@ -126,6 +137,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset as GOffset
 import com.aiyu.retrocam.core.camera.DateStamp
 import com.aiyu.retrocam.core.camera.FaceBox
+import com.aiyu.retrocam.core.gallery.PhotoStore
+import com.aiyu.retrocam.ui.Chrome
+import com.aiyu.retrocam.ui.WordmarkSmall
+import com.aiyu.retrocam.ui.retroBackground
 import com.aiyu.retrocam.filter.Filter
 import com.aiyu.retrocam.ui.components.Shutter
 import com.aiyu.retrocam.ui.motion.rememberReducedMotion
@@ -141,7 +156,7 @@ import java.time.LocalDate
  * strip of cameras (each look is a camera), then gallery, shutter and lens flip.
  */
 @Composable
-fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
+fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit, onOpenPhoto: (Long?) -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val haptics = LocalHapticFeedback.current
@@ -164,7 +179,12 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
     var zoomStops by remember { mutableStateOf(listOf(1f)) }
     var zoomRange by remember { mutableStateOf(1f..1f) }
     var zoom by rememberSaveable(front) { mutableFloatStateOf(1f) }
-    var tap by remember { mutableStateOf<Offset?>(null) }
+    var tap by remember { mutableStateOf<Offset?>(null) } // focus point while the focus box shows
+    var locked by remember { mutableStateOf(false) } // AE/AF lock
+    var ev by remember { mutableFloatStateOf(0f) } // exposure compensation, -1..1 of the camera's range
+    var evRange by remember { mutableStateOf(0..0) }
+    var focusTouch by remember { mutableIntStateOf(0) }
+    var dial by remember { mutableStateOf(false) } // the zoom dial, open while a finger holds the zoom stops // bumps on every focus interaction, restarts the hide timer
     var aspect by rememberSaveable { mutableStateOf(saved.aspect) }
     var frame by rememberSaveable { mutableStateOf(saved.frame) }
     var timer by rememberSaveable { mutableIntStateOf(saved.timer) } // seconds: 0, 3, 10
@@ -202,6 +222,8 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
             controller.bind(owner, previewView.surfaceProvider, front)
             zoomStops = controller.zoomStops()
             zoomRange = controller.zoomRange()
+            evRange = controller.exposureRange()
+            tap = null; locked = false; ev = 0f
             controller.setZoom(zoom)
         }.onFailure { snackbar.showSnackbar(cameraFailed) }
     }
@@ -209,8 +231,21 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
     LaunchedEffect(flash) { controller.flashMode = flash }
     LaunchedEffect(rotation) { controller.targetRotation = surfaceRotation(rotation) }
     LaunchedEffect(zoom) { controller.setZoom(zoom) }
-    LaunchedEffect(tap) { if (tap != null) { delay(1500); tap = null } }
+    LaunchedEffect(tap, locked, focusTouch) { if (tap != null && !locked) { delay(3000); tap = null } }
+    LaunchedEffect(ev, evRange) {
+        // Slider 0 is the camera's metered exposure; the ends are its compensation limits.
+        val idx = if (ev >= 0f) (ev * evRange.last).roundToInt() else (-ev * evRange.first).roundToInt()
+        controller.setExposure(idx)
+    }
 
+    // The newest photo on the roll, so the gallery button has a picture from the start.
+    LaunchedEffect(Unit) {
+        val latest = withContext(Dispatchers.IO) { runCatching { PhotoStore.list(context).firstOrNull() }.getOrNull() } ?: return@LaunchedEffect
+        if (lastUri == null) {
+            lastUri = latest.uri
+            thumb = withContext(Dispatchers.IO) { runCatching { context.contentResolver.loadThumbnail(latest.uri, Size(320, 320), null) }.getOrNull() }
+        }
+    }
     val saveFailed = stringResource(R.string.save_failed)
     val retry = stringResource(R.string.retry)
     fun shoot() {
@@ -239,7 +274,7 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
         index = i
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
+    Box(Modifier.fillMaxSize().retroBackground()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             TopControls(
                 iconAngle = iconAngle,
@@ -252,22 +287,44 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
                 val shape by animateFloatAsState(aspect.ratio, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "aspect")
                 Box(
                     Modifier
+                        .padding(horizontal = 8.dp) // before aspectRatio: the picture keeps the capture's shape
                         .aspectRatio(shape)
-                        .sharedBoundsOrSelf(SharedKeys.LENS, RoundedCornerShape(4.dp))
-                        .clip(RoundedCornerShape(4.dp)),
+                        .sharedBoundsOrSelf(SharedKeys.LENS, Chrome.PictureShape)
+                        .clip(Chrome.PictureShape),
                 ) {
                     run {
                         Viewfinder(
-                            previewView, faces, tap, busy, dateOn, grid, countdown, zoom, zoomRange,
+                            previewView, faces, busy, dateOn, grid, countdown, zoom, zoomRange,
+                            focus = FocusState(tap, locked, ev, evRange.first != evRange.last),
                             onSwipe = { d -> pick((index + d).coerceIn(0, filters.lastIndex)) },
                             onTap = { p ->
+                                // A new point starts over: unlocked, metered exposure.
+                                locked = false; ev = 0f; focusTouch++
                                 controller.focus(previewView.meteringPointFactory.createPoint(p.x, p.y))
                                 haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 tap = p
                             },
+                            onLongPress = { p ->
+                                ev = 0f; focusTouch++
+                                controller.focus(previewView.meteringPointFactory.createPoint(p.x, p.y), lock = true)
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                tap = p; locked = true
+                            },
+                            onLock = {
+                                val p = tap ?: return@Viewfinder
+                                locked = !locked; focusTouch++
+                                haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                                if (locked) controller.focus(previewView.meteringPointFactory.createPoint(p.x, p.y), lock = true)
+                                else controller.unlockFocus()
+                            },
+                            onEv = { ev = (ev + it).coerceIn(-1f, 1f); focusTouch++ },
                             onZoom = { zoom = it },
                         )
                         CameraName(filters, index)
+                        androidx.compose.animation.AnimatedVisibility(
+                            dial, Modifier.align(Alignment.BottomCenter),
+                            enter = fadeIn() + slideInVertically { it / 3 }, exit = fadeOut() + slideOutVertically { it / 3 },
+                        ) { ZoomDial(zoom, zoomRange, zoomStops) }
                         Box(Modifier.fillMaxSize().graphicsLayer { alpha = flashOverlay.value }.background(Color.White))
                     }
                 }
@@ -294,7 +351,14 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
                 ) { open ->
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         if (open) CameraRow(filters, index, onPick = ::pick)
-                        else if (zoomStops.size > 1) ZoomStops(zoomStops, zoom, iconAngle, onPick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); zoom = it })
+                        else if (zoomStops.size > 1) ZoomStops(
+                            zoomStops, zoom, iconAngle,
+                            onPick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); zoom = it },
+                            modifier = Modifier.zoomDialGesture(zoom, zoomRange, zoomStops,
+                                onOpen = { dial = it; if (it) { tap = null; locked = false; haptics.performHapticFeedback(HapticFeedbackType.LongPress) } },
+                                onTick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) },
+                                onZoom = { zoom = it }),
+                        )
                     }
                 }
                 IconToggleButton(
@@ -312,8 +376,8 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LastPhoto(thumb, enabled = lastUri != null, modifier = Modifier.sharedHome(printHome).rotate(iconAngle)) {
-                    lastUri?.let { context.startActivity(Intent(Intent.ACTION_VIEW, it).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+                LastPhoto(thumb, enabled = true, modifier = Modifier.sharedHome(printHome).rotate(iconAngle)) {
+                    onOpenPhoto(lastUri?.let { runCatching { android.content.ContentUris.parseId(it) }.getOrNull() })
                 }
                 Shutter(::shoot, busy, stringResource(R.string.shutter))
                 FlipButton(hasFront, onFlip = { front = !front }, Modifier.rotate(iconAngle))
@@ -362,15 +426,16 @@ fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
 /** The live picture and everything drawn on it. */
 @Composable
 private fun Viewfinder(
-    previewView: PreviewView, faces: List<FaceBox>, tap: Offset?, busy: Boolean, dateOn: Boolean, grid: Boolean, countdown: Int,
-    zoom: Float, zoomRange: ClosedFloatingPointRange<Float>,
-    onSwipe: (Int) -> Unit, onTap: (Offset) -> Unit, onZoom: (Float) -> Unit,
+    previewView: PreviewView, faces: List<FaceBox>, busy: Boolean, dateOn: Boolean, grid: Boolean, countdown: Int,
+    zoom: Float, zoomRange: ClosedFloatingPointRange<Float>, focus: FocusState,
+    onSwipe: (Int) -> Unit, onTap: (Offset) -> Unit, onLongPress: (Offset) -> Unit, onLock: () -> Unit,
+    onEv: (Float) -> Unit, onZoom: (Float) -> Unit,
 ) {
     val current by androidx.compose.runtime.rememberUpdatedState(zoom)
     Box(Modifier.fillMaxSize()) {
         AndroidView({ previewView }, Modifier.fillMaxSize())
         if (grid) ThirdsGrid()
-        Overlays(faces, tap, busy)
+        Overlays(faces, busy)
         if (dateOn) {
             Text(
                 DateStamp.format(LocalDate.now()),
@@ -379,19 +444,25 @@ private fun Viewfinder(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp),
             )
         }
-        // One gesture handler: tap focuses, pinch zooms, a sideways swipe changes camera.
+        // One gesture handler: tap focuses, long press locks focus and exposure, a vertical drag while the focus box
+        // shows sets brightness, pinch zooms, a sideways swipe changes camera.
         val swipe by rememberUpdatedState(onSwipe)
         val tapUp by rememberUpdatedState(onTap)
+        val hold by rememberUpdatedState(onLongPress)
+        val brighten by rememberUpdatedState(onEv)
         val zoomTo by rememberUpdatedState(onZoom)
+        val focusShown by rememberUpdatedState(focus.point != null && focus.evEnabled)
         Box(
             Modifier.fillMaxSize().pointerInput(zoomRange) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    val slop = viewConfiguration.touchSlop
                     var panX = 0f
+                    var panY = 0f
                     var travel = 0f
                     var pinched = false
-                    do {
-                        val event = awaitPointerEvent()
+                    var evDrag = false
+                    fun handle(event: androidx.compose.ui.input.pointer.PointerEvent) {
                         if (event.changes.count { it.pressed } >= 2) {
                             pinched = true
                             val z = event.calculateZoom()
@@ -399,17 +470,39 @@ private fun Viewfinder(
                         } else if (!pinched) {
                             val pan = event.calculatePan()
                             panX += pan.x
+                            panY += pan.y
                             travel += pan.getDistance()
+                            if (!evDrag && focusShown && travel > slop && abs(panY) > abs(panX)) evDrag = true
+                            if (evDrag) brighten(-pan.y / (size.height * 0.6f)) // up = brighter, 60 % of the height = full range
                         }
                         event.changes.forEach { if (it.positionChanged()) it.consume() }
-                    } while (event.changes.any { it.pressed })
-                    if (!pinched) when {
+                    }
+                    // Still for the long-press timeout: lock. Moving or lifting first: an ordinary gesture.
+                    val early = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        var first: androidx.compose.ui.input.pointer.PointerEvent? = null
+                        while (first == null) {
+                            val event = awaitPointerEvent()
+                            handle(event)
+                            if (event.changes.none { it.pressed } || pinched || travel > slop) first = event
+                        }
+                        first
+                    }
+                    val long = early == null
+                    if (long) hold(down.position)
+                    var pressed = early?.changes?.any { it.pressed } ?: true
+                    while (pressed) {
+                        val event = awaitPointerEvent()
+                        handle(event)
+                        pressed = event.changes.any { it.pressed }
+                    }
+                    if (!pinched && !long && !evDrag) when {
                         abs(panX) > 56.dp.toPx() -> swipe(if (panX < 0) 1 else -1) // swipe left: next camera
-                        travel < viewConfiguration.touchSlop -> tapUp(down.position)
+                        travel < slop -> tapUp(down.position)
                     }
                 }
             },
         )
+        FocusOverlay(focus, onLock, onEv)
         if (countdown > 0) {
             Text(
                 "$countdown",
@@ -454,7 +547,8 @@ private fun TopControls(
                 Icon(Icons.Rounded.CalendarToday, stringResource(R.string.date_stamp), Modifier.rotate(iconAngle), tint = if (dateOn) colors.primary else colors.onSurface)
             }
         }
-        Spacer(Modifier.weight(1f))
+        // The landing page's wordmark: the same brand on every screen.
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { WordmarkSmall(stringResource(R.string.brand)) }
         // Six dots: the quick-settings panel. White when open.
         IconToggleButton(
             moreOpen, { onMore() },
@@ -496,7 +590,7 @@ private fun ZoomStops(stops: List<Float>, zoom: Float, angle: Float, onPick: (Fl
 
 /** Face frames and the tap-to-focus square, in the picture's own coordinates. */
 @Composable
-private fun Overlays(faces: List<FaceBox>, tap: Offset?, busy: Boolean) {
+private fun Overlays(faces: List<FaceBox>, busy: Boolean) {
     val accent = MaterialTheme.colorScheme.primary
     BoxWithConstraints(Modifier.fillMaxSize()) {
         faces.forEach { f ->
@@ -505,12 +599,6 @@ private fun Overlays(faces: List<FaceBox>, tap: Offset?, busy: Boolean) {
                     .size(maxWidth * (f.right - f.left), maxHeight * (f.bottom - f.top))
                     .border(if (busy) 2.dp else 1.5.dp, accent, RoundedCornerShape(2.dp)),
             )
-        }
-        AnimatedVisibility(tap != null, enter = fadeIn(), exit = fadeOut()) {
-            val p = tap ?: Offset.Zero
-            with(LocalDensity.current) {
-                Box(Modifier.offset(p.x.toDp() - 36.dp, p.y.toDp() - 36.dp).size(72.dp).border(1.5.dp, accent))
-            }
         }
     }
 }
@@ -521,9 +609,9 @@ private fun LastPhoto(thumb: Bitmap?, enabled: Boolean, modifier: Modifier = Mod
     Box(
         modifier
             .size(52.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = desc },
     ) {
@@ -636,3 +724,199 @@ private fun surfaceRotation(deg: Int) = when (deg) {
     270 -> Surface.ROTATION_270
     else -> Surface.ROTATION_0
 }
+
+/** Where focus was set, whether AE/AF is locked, and the brightness slider (-1..1). */
+@androidx.compose.runtime.Immutable
+private data class FocusState(val point: Offset?, val locked: Boolean, val ev: Float, val evEnabled: Boolean)
+
+/**
+ * The focus box at the tapped point with a lock above a brightness slider beside it (the slider moves to the left
+ * near the right edge). An "AE/AF LOCK" label shows at the top while locked.
+ */
+@Composable
+private fun FocusOverlay(focus: FocusState, onLock: () -> Unit, onEv: (Float) -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    var last by remember { mutableStateOf(Offset.Zero) }
+    focus.point?.let { last = it }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        AnimatedVisibility(focus.locked, Modifier.align(Alignment.TopCenter).padding(top = 12.dp), enter = fadeIn(), exit = fadeOut()) {
+            Text(
+                stringResource(R.string.focus_locked),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.background(accent, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+        AnimatedVisibility(focus.point != null, enter = fadeIn() + scaleIn(initialScale = 1.3f), exit = fadeOut()) {
+            val density = LocalDensity.current
+            val box = 76.dp
+            val railH = 152.dp
+            val px = with(density) { last.x.toDp() }
+            val py = with(density) { last.y.toDp() }
+            val left = (px - box / 2).coerceIn(0.dp, maxWidth - box)
+            val top = (py - box / 2).coerceIn(0.dp, maxHeight - box)
+            val railOnLeft = left + box + 64.dp > maxWidth
+            val railX = if (railOnLeft) left - 52.dp else left + box + 4.dp
+            val railY = (top + box / 2 - railH / 2 - 24.dp).coerceIn(0.dp, (maxHeight - railH - 48.dp).coerceAtLeast(0.dp))
+            Box(Modifier.fillMaxSize()) {
+                Canvas(Modifier.offset(left, top).size(box)) {
+                    val w = 1.5.dp.toPx()
+                    val arm = size.minDimension * 0.28f
+                    val color = accent
+                    for ((cx, cy) in listOf(0f to 0f, size.width to 0f, 0f to size.height, size.width to size.height)) {
+                        val dx = if (cx == 0f) arm else -arm
+                        val dy = if (cy == 0f) arm else -arm
+                        drawLine(color, GOffset(cx, cy), GOffset(cx + dx, cy), w)
+                        drawLine(color, GOffset(cx, cy), GOffset(cx, cy + dy), w)
+                    }
+                }
+                Column(Modifier.offset(railX, railY).width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconButton(onLock, Modifier.size(48.dp)) {
+                        Icon(
+                            if (focus.locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                            stringResource(if (focus.locked) R.string.focus_unlock else R.string.focus_lock),
+                            tint = accent,
+                        )
+                    }
+                    if (focus.evEnabled) EvRail(focus.ev, railH, accent, onEv)
+                }
+            }
+        }
+    }
+}
+
+/** Vertical line with a sun on it: drag up for brighter. Also adjustable with accessibility actions. */
+@Composable
+private fun EvRail(ev: Float, height: androidx.compose.ui.unit.Dp, accent: Color, onEv: (Float) -> Unit) {
+    val desc = stringResource(R.string.brightness)
+    val change by rememberUpdatedState(onEv)
+    Box(
+        Modifier.width(48.dp).height(height)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures { change2, dy -> change2.consume(); change(-dy / (size.height * 0.5f)) }
+            }
+            .semantics {
+                contentDescription = desc
+                progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(ev, -1f..1f)
+                setProgress { change(it - ev); true }
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val x = size.width / 2
+            val thumbY = size.height / 2 - ev * (size.height / 2 - 14.dp.toPx())
+            val gap = 14.dp.toPx()
+            val w = 1.5.dp.toPx()
+            if (thumbY - gap > 0f) drawLine(accent, GOffset(x, 0f), GOffset(x, thumbY - gap), w)
+            if (thumbY + gap < size.height) drawLine(accent, GOffset(x, thumbY + gap), GOffset(x, size.height), w)
+        }
+        val offset = (height / 2 - 14.dp) * -ev
+        Icon(
+            Icons.Rounded.LightMode, null, tint = accent,
+            modifier = Modifier.align(Alignment.Center).offset(y = offset).size(22.dp),
+        )
+    }
+}
+
+/**
+ * Hold or slide on the zoom stops to open the dial (like a phone camera): sliding left zooms in, right zooms out,
+ * on a log scale across the whole range in about 90 % of the screen width; a tick at each stop; lifting closes it.
+ * Taps still go to the stops. Runs in the Initial pass so the stop under the finger never sees a drag as a click.
+ */
+private fun Modifier.zoomDialGesture(
+    zoom: Float, range: ClosedFloatingPointRange<Float>, stops: List<Float>,
+    onOpen: (Boolean) -> Unit, onTick: () -> Unit, onZoom: (Float) -> Unit,
+): Modifier = composed {
+    val current by rememberUpdatedState(zoom)
+    val open by rememberUpdatedState(onOpen)
+    val tick by rememberUpdatedState(onTick)
+    val set by rememberUpdatedState(onZoom)
+    val screen = with(LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    pointerInput(range, stops) {
+        val lnSpan = kotlin.math.ln(range.endInclusive / range.start).coerceAtLeast(0.01f)
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var travel = 0f
+            withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis / 2) {
+                var done = false
+                while (!done) {
+                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                    val c = e.changes.first()
+                    travel += kotlin.math.abs(c.position.x - c.previousPosition.x)
+                    if (!c.pressed || travel > viewConfiguration.touchSlop) done = true
+                }
+                true
+            }
+            val pressed = currentEvent.changes.any { it.pressed }
+            if (!pressed) return@awaitEachGesture // a tap: the stop handles it
+            open(true)
+            var ln = kotlin.math.ln(current)
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                val c = e.changes.first()
+                if (!c.pressed) { c.consume(); break }
+                val dx = c.position.x - c.previousPosition.x
+                c.consume()
+                if (dx != 0f) {
+                    val before = kotlin.math.exp(ln)
+                    ln = (ln - dx / (screen * 0.9f) * lnSpan).coerceIn(kotlin.math.ln(range.start), kotlin.math.ln(range.endInclusive))
+                    val after = kotlin.math.exp(ln)
+                    if (stops.any { (before - it) * (after - it) < 0f }) tick()
+                    set(after)
+                }
+            }
+            open(false)
+        }
+    }
+}
+
+/**
+ * The zoom dial: an arc of ticks on a log scale with the stops labelled, turning under a fixed amber mark that shows
+ * the exact ratio.
+ */
+@Composable
+private fun ZoomDial(zoom: Float, range: ClosedFloatingPointRange<Float>, stops: List<Float>) {
+    val accent = MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onSurface
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(color = ink, fontWeight = FontWeight.Bold)
+    val nowStyle = MaterialTheme.typography.titleMedium.copy(color = accent, fontWeight = FontWeight.Bold)
+    val majors = remember(range, stops) {
+        (stops + listOf(1f, 2f, 3f, 5f, 10f, 20f, range.endInclusive)).filter { it in range }.map { (it * 10).roundToInt() / 10f }.distinct()
+    }
+    Canvas(
+        Modifier.fillMaxWidth().height(176.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))))
+            .semantics { contentDescription = zoomLabel(zoom) },
+    ) {
+        val r = size.width * 0.78f
+        val center = GOffset(size.width / 2f, 34.dp.toPx() + r)
+        val lnMin = kotlin.math.ln(range.start)
+        val lnMax = kotlin.math.ln(range.endInclusive)
+        val degPerLn = (110f / (lnMax - lnMin).coerceAtLeast(0.5f)).coerceAtMost(80f)
+        val lnZoom = kotlin.math.ln(zoom)
+        fun at(ln: Float, inset: Float): GOffset {
+            val a = Math.toRadians((-90f + (ln - lnZoom) * degPerLn).toDouble())
+            return GOffset(center.x + (r - inset) * kotlin.math.cos(a).toFloat(), center.y + (r - inset) * kotlin.math.sin(a).toFloat())
+        }
+        drawCircle(ink.copy(alpha = 0.25f), r, center, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        var ln = lnMin
+        while (ln <= lnMax + 1e-4f) {
+            drawLine(ink.copy(alpha = 0.55f), at(ln, 0f), at(ln, 7.dp.toPx()), 1.dp.toPx())
+            ln += 0.035f
+        }
+        majors.forEach { v ->
+            val l = kotlin.math.ln(v)
+            drawLine(ink, at(l, 0f), at(l, 13.dp.toPx()), 1.5.dp.toPx())
+            if (kotlin.math.abs((l - lnZoom) * degPerLn) > 5f) {
+                val t = measurer.measure(zoomLabel(v).removeSuffix("×").removePrefix("0"), labelStyle)
+                val p = at(l, 28.dp.toPx())
+                drawText(t, topLeft = GOffset(p.x - t.size.width / 2f, p.y - t.size.height / 2f))
+            }
+        }
+        // Fixed mark at the top: the current zoom.
+        drawLine(accent, at(lnZoom, -4.dp.toPx()), at(lnZoom, 16.dp.toPx()), 2.5.dp.toPx())
+        val now = measurer.measure(zoomLabel(zoom), nowStyle)
+        drawText(now, topLeft = GOffset(size.width / 2f - now.size.width / 2f, 34.dp.toPx() + 20.dp.toPx()))
+    }
+}
+

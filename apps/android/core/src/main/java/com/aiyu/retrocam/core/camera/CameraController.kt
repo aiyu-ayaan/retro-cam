@@ -171,9 +171,34 @@ class CameraController(context: Context, initial: Filter) {
         camera?.cameraControl?.setZoomRatio(ratio)
     }
 
-    /** Tap to focus and meter; the point comes from the PreviewView's metering point factory. */
-    fun focus(point: MeteringPoint) {
-        camera?.cameraControl?.startFocusAndMetering(FocusMeteringAction.Builder(point).build())
+    /**
+     * Tap to focus and meter; the point comes from the PreviewView's metering point factory. [lock] keeps focus and
+     * exposure there (AE/AF lock) until [unlockFocus]; otherwise the camera returns to continuous 3A after 5 s.
+     */
+    fun focus(point: MeteringPoint, lock: Boolean = false) {
+        val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+            .apply { if (lock) disableAutoCancel() }
+            .build()
+        camera?.cameraControl?.startFocusAndMetering(action)
+    }
+
+    fun unlockFocus() {
+        camera?.cameraControl?.cancelFocusAndMetering()
+    }
+
+    /** Exposure compensation steps the bound camera offers (e.g. -12..12 at 1/6 EV), or 0..0 when it has none. */
+    fun exposureRange(): IntRange {
+        val state = camera?.cameraInfo?.exposureState ?: return 0..0
+        if (!state.isExposureCompensationSupported) return 0..0
+        return state.exposureCompensationRange.lower..state.exposureCompensationRange.upper
+    }
+
+    /** EV of one exposure compensation step. */
+    fun exposureStep(): Float = camera?.cameraInfo?.exposureState?.exposureCompensationStep?.toFloat() ?: 0f
+
+    fun setExposure(index: Int) {
+        val range = exposureRange()
+        camera?.cameraControl?.setExposureCompensationIndex(index.coerceIn(range))
     }
 
     suspend fun hasFrontCamera(): Boolean {
