@@ -34,8 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.aiyu.retrocam.R
 import com.aiyu.retrocam.filter.Filter
-import com.aiyu.retrocam.ui.retro.DigicamColors
-import com.aiyu.retrocam.ui.retro.LcdStyle
 
 /** MENU: every installed camera at a glance, as a grid of cards. Picking one closes the sheet. */
 @Composable
@@ -43,7 +41,7 @@ fun CameraPicker(filters: List<Filter>, current: Int, onPick: (Int) -> Unit, onD
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Text(
             stringResource(R.string.cameras_title).uppercase(),
-            style = LcdStyle,
+            style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
         )
@@ -64,10 +62,10 @@ fun CameraPicker(filters: List<Filter>, current: Int, onPick: (Int) -> Unit, onD
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            // A little camera front: the look's swatch as the lens glass in a silver ring.
+                            // The look's swatch as lens glass in a ring.
                             Box(
                                 Modifier.size(40.dp)
-                                    .background(Brush.sweepGradient(listOf(DigicamColors.metalDark, DigicamColors.metalHighlight, DigicamColors.metalDark)), CircleShape)
+                                    .border(3.dp, MaterialTheme.colorScheme.outline, CircleShape)
                                     .padding(5.dp)
                                     .background(Brush.linearGradient(listOf(Color(f.stock.swatch.first), Color(f.stock.swatch.second))), CircleShape),
                             )

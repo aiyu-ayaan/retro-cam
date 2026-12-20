@@ -50,27 +50,20 @@ Routes (`app/RetroCamNavHost.kt`, typed): `Landing` (first launch only, flag in 
 
 (The icons above are a sketch. The app uses Material Symbols vectors, never emoji.)
 
-Implemented (2026-12-20, after device feedback that the Material layout did not feel retro): the camera screen is
-the **back of a 2000s CCD pocket camera** (`app/camera/CameraScreen.kt`, parts in `ui-shared/retro/`).
+Implemented (2026-12-20, second pass on user request): a **phone-camera layout** (`app/camera/CameraScreen.kt`).
+The earlier digicam skin (brushed metal, rubber keys) is gone.
 
-- Body: brushed aluminium (`Modifier.brushedMetal()`: 6-stop sheen + seeded horizontal streaks), dark status-bar icons.
-- Top plate: status LED (green ready, blinking orange while saving; solid under reduced motion), engraved
-  RETROCAM, the current camera's model plate (tap = choose camera).
-- Rear LCD (`LcdBezel`): black bezel, glass reflection, live filtered 3:4 preview with an OSD: `P` mode, camera
-  name, `[0123]` shots left (free space / 8 MB), battery glyph, AF brackets, flash state, orange date stamp.
-- Rubber keys with engraved labels: FLASH (off/auto/on), DATE, MENU (camera picker sheet).
-- **Choosing the camera**: each look is a camera. A knurled `ModeDial` snaps camera by camera under an index
-  notch (haptic tick per detent); MENU and the model plate open `CameraPicker`, a grid of camera cards.
-- Bottom: PLAY (last-photo thumbnail), chrome `ChromeShutter` (domed cap sinks on press, LoadingIndicator while
-  saving), SWAP (front/back, icon spins).
-- Face detection: the sensor's own detector (Camera2 `STATISTICS_FACE_DETECT_MODE`, no extra stream, no ML
-  library), with face-priority 3A where the camera offers it, so focus and exposure follow faces. Faces show as thin
-  white frames on the LCD, green while the shutter fires. Mapping in `core/camera/FaceMap` (unit tested).
-- ZOOM key (shown when the camera has more than one stop): cycles ultra-wide (below 1x, when present), 1x, 2x and
-  5x within range. The logical camera switches physical lenses itself; the OSD shows the ratio when not 1x.
-- Tap the LCD to focus and meter there; green brackets mark the spot for 1.5 s.
-- Body colours are material colours (`DigicamColors`), content like the film swatches; text pairs checked
-  (engraved 5.6:1, rubber labels 9:1).
+- Near-black canvas (`surfaceContainerLowest`), light status-bar icons.
+- Top bar: flash (off/auto/on, amber when on), DATE pill (amber when the stamp is on), camera picker button.
+- Edge-to-edge 3:4 viewfinder (shared bounds with the landing lens): live filtered preview, orange date stamp,
+  face frames, tap-to-focus square (amber), white capture flash.
+- **Zoom** sits on the picture: a dark capsule of stops (ultra-wide when present, 1x, 2x, 5x within range); the
+  active stop shows the exact ratio. Pinch zooms smoothly across the full range. The logical camera picks the lens.
+- `ModeStrip` under the viewfinder: swipe the camera names (each look is a camera); snaps with a haptic tick, the
+  centred name is amber. The picker button opens `CameraPicker` (grid of camera cards).
+- Bottom row: last-photo thumbnail, `Shutter` (white ring + disc that shrinks on press, indicator while saving),
+  **lens flip** as its own tonal button (front/back, icon spins).
+- Face detection: the sensor's own detector with face-priority 3A where offered (`core/camera/FaceMap`, tested).
 
 ## Components
 

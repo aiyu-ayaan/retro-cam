@@ -37,8 +37,7 @@ Update the matching doc and tick `development/TODO.md` whenever a change lands.
   resolution, save JPEG 100 with EXIF. Never downscale except at the GL texture limit.
 - Looks are procedural shader parameters (`FilmStock`), not LUT images, so the preview and the capture match.
 - The preview filter is a CameraX `CameraEffect` on PREVIEW; stills are filtered offline in an EGL pbuffer pass.
-- UI: Compose + `MaterialExpressiveTheme`, colours from `MaterialTheme.colorScheme` only, except content colours: film swatches and the
-  camera-body materials in `ui-shared/retro/Digicam.kt` (`DigicamColors`),
+- UI: Compose + `MaterialExpressiveTheme`, colours from `MaterialTheme.colorScheme` only (film swatches and the date-stamp orange excepted),
   48 dp touch targets, reduced motion respected.
 - Do not decrypt the reference app's encrypted configs or LUTs.
 - Commits: no attribution trailers.

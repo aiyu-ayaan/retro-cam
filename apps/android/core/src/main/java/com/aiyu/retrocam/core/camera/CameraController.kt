@@ -150,6 +150,10 @@ class CameraController(context: Context, initial: Filter) {
         return stops.map { (it * 10).toInt() / 10f }.distinct()
     }
 
+    /** Full zoom range of the bound camera, for pinch zoom. */
+    fun zoomRange(): ClosedFloatingPointRange<Float> =
+        camera?.cameraInfo?.zoomState?.value?.let { it.minZoomRatio..it.maxZoomRatio } ?: 1f..1f
+
     fun setZoom(ratio: Float) {
         camera?.cameraControl?.setZoomRatio(ratio)
     }
