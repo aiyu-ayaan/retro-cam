@@ -113,6 +113,7 @@ internal class FilmPipeline {
         GLES30.glUniform3fv(p.loc("uShadowTint"), 1, s.shadowTint, 0)
         GLES30.glUniform3fv(p.loc("uHighTint"), 1, s.highlightTint, 0)
         GLES30.glUniform1f(p.loc("uMono"), if (s.mono) 1f else 0f)
+        GLES30.glUniform1f(p.loc("uSoftness"), s.softness)
         GLES30.glUniform1f(p.loc("uSharpen"), s.sharpen)
         GLES30.glUniform1f(p.loc("uAberration"), s.aberration)
         GLES30.glUniform1f(p.loc("uVignette"), s.vignette)

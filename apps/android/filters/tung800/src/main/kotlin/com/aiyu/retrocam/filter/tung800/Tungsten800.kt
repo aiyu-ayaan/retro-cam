@@ -8,12 +8,12 @@ class Tungsten800 : FilterProvider {
     override val stock = FilmStock(
         id = "tung800", name = "Tungsten 800", tagline = "Night cinema stock, red halation",
         swatch = 0xFF2E4A7A to 0xFFE8553A,
-        temperature = -0.45f, tint = 0.05f,
-        channelMix = FilmStock.crosstalk(0.03f),
-        highlightRolloff = 0.8f, bloom = 0.25f, bloomThreshold = 0.65f,
-        halation = 0.85f,
-        contrast = 0.15f, fade = 0.03f, saturation = 1.05f,
-        shadowTint = floatArrayOf(-0.02f, 0.01f, 0.04f),
-        vignette = 0.2f, grain = 0.45f, grainSize = 1.4f,
+        exposure = 0.1f, temperature = -0.6f, tint = 0.08f,
+        channelMix = FilmStock.crosstalk(0.05f),
+        highlightRolloff = 0.9f, bloom = 0.4f, bloomThreshold = 0.55f,
+        halation = 1.2f,
+        contrast = 0.2f, fade = 0.05f, saturation = 1.1f,
+        shadowTint = floatArrayOf(-0.03f, 0.02f, 0.07f),
+        softness = 0.15f, vignette = 0.3f, grain = 0.8f, grainSize = 1.8f,
     )
 }

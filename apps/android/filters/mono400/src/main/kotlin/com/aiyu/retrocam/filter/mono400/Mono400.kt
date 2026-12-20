@@ -8,9 +8,9 @@ class Mono400 : FilterProvider {
     override val stock = FilmStock(
         id = "mono400", name = "Mono 400", tagline = "Classic black-and-white, punchy grain",
         swatch = 0xFF1E1E1E to 0xFFDADADA,
-        exposure = 0.05f, mono = true,
-        highlightRolloff = 0.6f, bloom = 0.08f,
-        contrast = 0.4f, fade = 0.03f,
-        vignette = 0.3f, grain = 0.55f, grainSize = 1.3f,
+        exposure = 0.1f, mono = true,
+        highlightRolloff = 0.7f, bloom = 0.1f,
+        contrast = 0.6f, fade = 0.05f,
+        softness = 0.2f, vignette = 0.45f, grain = 0.9f, grainSize = 1.7f,
     )
 }

@@ -86,6 +86,7 @@ uniform float uSat;
 uniform vec3 uShadowTint;
 uniform vec3 uHighTint;
 uniform float uMono;
+uniform float uSoftness;
 uniform float uSharpen;
 uniform float uAberration;
 uniform float uVignette;
@@ -127,6 +128,12 @@ void main() {
     // Optics, display space: lateral chromatic aberration, then CCD-era sharpening halo.
     vec2 ca = (t - 0.5) * uAberration;
     vec3 c = vec3(src(t + ca).r, orig.g, src(t - ca).b);
+    // Softness: a 4-tap box a few texels wide, the mush of a 2-3 MP sensor behind a plastic lens.
+    if (uSoftness > 0.0) {
+        vec2 r = uTexel * (1.0 + 3.0 * uSoftness);
+        vec3 s = (src(t + r) + src(t - r) + src(t + vec2(r.x, -r.y)) + src(t + vec2(-r.x, r.y))) * 0.25;
+        c = mix(c, s, uSoftness);
+    }
     if (uSharpen > 0.0) {
         vec3 n = (src(t + vec2(uTexel.x, 0.0)) + src(t - vec2(uTexel.x, 0.0))
                 + src(t + vec2(0.0, uTexel.y)) + src(t - vec2(0.0, uTexel.y))) * 0.25;

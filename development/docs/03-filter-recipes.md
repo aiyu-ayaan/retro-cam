@@ -13,6 +13,7 @@ colour response, grain after; see sources):
 ```
 input (sRGB)
  ├─ chromatic aberration (sample R and B radially offset)
+ ├─ softness (4-tap box, 1–4 texels × reach)
  ├─ sharpen (unsharp, 4-tap)                       display space
  ├─ to linear (pow 2.2)
  ├─ exposure (× 2^stops), white balance (R/B temperature, G tint)
@@ -66,6 +67,10 @@ Film uses 0.6–1.
 `c += shadowTint·(1−l)² + highlightTint·l²` (tints are small RGB offsets, ±0.05).
 `c = mix(vec3(l), c, saturation)`. For mono, `c = vec3(l)` before contrast, which gives a punchy B&W.
 
+### Softness
+`c = mix(c, box4(t, uTexel·(1 + 3·softness)), softness)`: the detail loss of a 2–3 MP sensor or a plastic lens. Runs
+before sharpen, so CCD stocks get soft detail with a hard halo on top, as early in-camera JPEGs did.
+
 ### Sharpen (CCD halo)
 `c += (c − avg4neighbours)·sharpen`, with the neighbour offset ≈ `shortSide / 1500` px. On a 12 MP frame this
 gives the 2–3 px halo of early in-camera JPEG sharpening.
@@ -100,7 +105,9 @@ glow (shadow layer). On capture it is drawn on the bitmap with Canvas. On the pr
 
 ## v1 film stocks
 
-Values as in `FilmStock.ALL`. The names are our own and do not refer to brands.
+The exact values live in each `filters/<id>` module (the source of truth); the table lists the defining traits.
+On 2026-12-20 every stock was pushed bolder after device feedback that the looks read as too clean: about
+double the grain, stronger tints and halation, and the new softness module. The names are our own and do not refer to brands.
 
 | Stock | Inspiration | Key parameters |
 |-------|-------------|----------------|

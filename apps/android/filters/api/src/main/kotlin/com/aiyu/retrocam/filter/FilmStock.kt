@@ -38,6 +38,7 @@ data class FilmStock(
     val highlightTint: FloatArray = ZERO,
     val mono: Boolean = false,
     // Optics and sensor.
+    val softness: Float = 0f,          // 0 .. 1 detail loss: small sensors, cheap lenses, low native resolution
     val sharpen: Float = 0f,           // CCD-era in-camera sharpening halo
     val aberration: Float = 0f,        // lateral chromatic aberration, fraction of frame
     val vignette: Float = 0f,
