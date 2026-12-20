@@ -59,7 +59,8 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 - [ ] Aspect crops (1:1 instant, 3:2, 16:9) and instant-film frame
 - [ ] `.cube` LUT import for user looks; import from gallery and re-film
 - [ ] Manual ISO / shutter / white balance via Camera2Interop (as the reference app does)
-- [ ] Timer, grid, tap to focus and expose, zoom, CameraX Extensions (Night/HDR), ZSL mode
+- [x] Tap to focus and expose, zoom stops (ultra-wide / 1x / 2x / 5x), face detection with face-priority 3A
+- [ ] Timer, grid, CameraX Extensions (Night/HDR), ZSL mode
 - [ ] Settings persistence (DataStore); last stock remembered
 - [ ] Landscape and large-screen layout; baseline-profile module
 - [ ] Video
