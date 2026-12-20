@@ -20,26 +20,29 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 - [x] `./gradlew :app:assembleDevDebug` builds
 
 ## Phase 2 — Film pipeline (`core/gl`)
-- [ ] `Shaders`: bright, blur, final (OES + 2D variants)
-- [ ] `GlUtil`: program compile/link with logs, FBO + texture helpers, GL limit query
-- [ ] `TexMatrix` + JVM unit tests (0/90/180/270 × mirror)
-- [ ] `FilmPipeline`: passes, uniforms from `FilmStock`, strength, seed
-- [ ] `OffscreenProcessor`: EGL pbuffer on a single thread, upload, render, readback
+- [x] `Shaders`: bright, blur, final (OES + 2D variants)
+- [x] `GlUtil`: program compile/link with logs, FBO + texture helpers, GL limit query
+- [x] `TexMatrix` + JVM unit tests (0/90/180/270 × mirror)
+- [x] `FilmPipeline`: passes, uniforms from `FilmStock`, strength, seed
+- [x] `OffscreenProcessor`: EGL pbuffer on a single thread, upload, render, readback
 
 ## Phase 3 — Camera (`core/camera`)
-- [ ] `CameraController`: Preview into a `SurfaceTexture`, ImageCapture at max quality ([04](docs/04-capture-quality.md)), flash, flip
-- [ ] `FilmEffect` + `FilmSurfaceProcessor` (CameraX `CameraEffect` on PREVIEW, shown in `PreviewView`)
+- [x] `CameraController`: Preview into a `SurfaceTexture`, ImageCapture at max quality ([04](docs/04-capture-quality.md)), flash, flip
+- [x] `FilmEffect` + `FilmSurfaceProcessor` (CameraX `CameraEffect` on PREVIEW, shown in `PreviewView`)
 - [ ] Front-camera screen flash (`FLASH_MODE_SCREEN` + `ScreenFlash`)
-- [ ] `PhotoSaver`: JPEG q100, EXIF copy, MediaStore `Pictures/RetroCam`
-- [ ] `DateStamp` drawing + format tests
+- [x] `PhotoSaver`: JPEG q100, EXIF copy, MediaStore `Pictures/RetroCam`
+- [x] `DateStamp` drawing + format tests
 
 ## Phase 4 — UI (`ui-shared`, `app`)
 - [x] `RetroCamTheme` (MaterialExpressiveTheme, warm dark scheme, contrast checked)
 - [x] Shared-transition plumbing (`ui-shared/motion`), `FilmLens` hero, landing screen (first launch)
 - [x] Permission screen (rationale, "Open settings" after a permanent refusal, resume re-check)
+- [x] Camera screen v0 (camera-app layout): top flash/date, 3:4 live viewfinder, film strip, last photo · shutter (LoadingIndicator) · flip, capture flash, haptics
 - [ ] Camera screen: viewfinder, floating toolbar, morphing film picker, shutter + LoadingIndicator, thumbnail, flip
 - [ ] Strength sheet, flash modes, date toggle, volume-key shutter, haptics, reduced motion
 - [ ] Accessibility pass ([06](docs/06-ui-design.md) checklist)
+
+- [ ] First capture verified on device (file saved, EXIF, orientation)
 
 ## Phase 5 — Device verification
 - [ ] Orientation: back/front × 4 device orientations, preview and saved file upright

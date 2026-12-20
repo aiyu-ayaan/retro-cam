@@ -37,7 +37,7 @@ filters/<id>/       com.aiyu.retrocam.filter.<id>   one look: a FilterProvider +
 
 | Package | Classes | Job |
 |---------|---------|-----|
-| `gl` | `Shaders`, `GlUtil`, `FilmPipeline`, `FilmEffect`, `FilmSurfaceProcessor`, `OffscreenProcessor`, `TexMatrix` | GLSL sources, program/FBO helpers, the pass chain, CameraX `CameraEffect` + `SurfaceProcessor` for the live preview, EGL pbuffer processor for captures |
+| `gl` | `Shaders`, `GlUtil`, `EglCore`, `FilmPipeline`, `FilmEffect`, `FilmSurfaceProcessor`, `OffscreenProcessor`, `TexMatrix` | GLSL sources, program/FBO helpers, the pass chain, CameraX `CameraEffect` + `SurfaceProcessor` for the live preview, EGL pbuffer processor for captures |
 | `camera` | `CameraController`, `PhotoSaver`, `DateStamp` | binding Preview + ImageCapture, capture → process → save, EXIF copy |
 
 ## GL pipeline (shared by preview and capture)

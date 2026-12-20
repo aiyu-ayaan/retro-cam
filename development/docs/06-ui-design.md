@@ -50,6 +50,13 @@ Routes (`app/RetroCamNavHost.kt`, typed): `Landing` (first launch only, flag in 
 
 (The icons above are a sketch. The app uses Material Symbols vectors, never emoji.)
 
+Implemented (v0, `app/camera/CameraScreen.kt`): near-black surround (`surfaceContainerLowest`), a top row with
+flash (cycles off/auto/on; disabled on the front camera until screen flash lands) and the date-stamp toggle
+(default from the look), the 3:4 `PreviewView` (TextureView mode so it clips to 32 dp corners) with a live
+date-stamp overlay, stock name + tagline (120 ms crossfade), a centred swatch strip, then last photo ·
+`ShutterButton` (ring + disc that sinks on press, `LoadingIndicator` while processing) · flip. Still to do from the
+table below: floating toolbar, morphing chips, strength sheet, volume-key shutter.
+
 ## Components
 
 | Element | Component | Expressive detail |

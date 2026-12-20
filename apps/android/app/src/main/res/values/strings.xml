@@ -11,5 +11,15 @@
     <string name="permission_allow">Allow camera</string>
     <string name="permission_settings">Open settings</string>
     <string name="permission_denied">Camera access is off. Turn it on in Settings, under Permissions.</string>
-    <string name="camera_placeholder">The live film preview arrives with the camera pipeline.</string>
+    <string name="shutter">Take photo</string>
+    <string name="flip_camera">Switch camera</string>
+    <string name="flash_off">Flash off</string>
+    <string name="flash_auto">Flash auto</string>
+    <string name="flash_on">Flash on</string>
+    <string name="date_stamp">Date stamp</string>
+    <string name="last_photo">Open last photo</string>
+    <string name="film_picker">Film</string>
+    <string name="save_failed">Couldn\'t save the photo</string>
+    <string name="camera_failed">Couldn\'t open the camera</string>
+    <string name="retry">Retry</string>
 </resources>

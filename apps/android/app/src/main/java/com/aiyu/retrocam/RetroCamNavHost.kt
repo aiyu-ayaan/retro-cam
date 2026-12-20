@@ -44,7 +44,8 @@ fun RetroCamNavHost(start: Route) {
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     // Two colours per look, in picker order: the lens ring shows every installed filter.
-    val swatches = remember { Filters.all.flatMap { listOf(Color(it.stock.swatch.first), Color(it.stock.swatch.second)) } }
+    val filters = remember { Filters.all }
+    val swatches = remember { filters.flatMap { listOf(Color(it.stock.swatch.first), Color(it.stock.swatch.second)) } }
 
     fun openCamera() = nav.navigate(Route.Camera) {
         popUpTo(nav.graph.id) { inclusive = true } // back from the camera leaves the app, not onboarding
@@ -76,7 +77,7 @@ fun RetroCamNavHost(start: Route) {
                 }
                 // Container transform into the viewfinder: the screen itself only fades.
                 composable<Route.Camera>(enterTransition = { fadeIn(effects) }) {
-                    NavScreen(this) { CameraScreen(swatches) }
+                    NavScreen(this) { CameraScreen(filters) }
                 }
             }
         }
