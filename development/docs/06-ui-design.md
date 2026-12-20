@@ -63,6 +63,14 @@ The earlier digicam skin (brushed metal, rubber keys) is gone.
   centred name is amber. The picker button opens `CameraPicker` (grid of camera cards).
 - Bottom row: last-photo thumbnail, `Shutter` (white ring + disc that shrinks on press, indicator while saving),
   **lens flip** as its own tonal button (front/back, icon spins).
+- Top bar (reworked from device feedback): left pill with flash and date stamp, camera picker, and a six-dot button
+  that opens `MorePanel` (round toggles, amber when on): aspect 3:4 / 1:1 / 9:16, instant frame, timer 3 s / 10 s
+  (countdown on the picture), rule-of-thirds grid, date, cameras, tips.
+- Aspect and frame are WYSIWYG: the viewfinder takes the chosen shape, and with the frame on it shows the print
+  (warm-white border, deep bottom) around the picture. Capture crops the 4:3 sensor image centrally
+  (`core/camera/PhotoShape`), stamps the date on the picture, then adds the border (`InstantFrame`).
+- First-run tips (`Tips`): four cards (swipe cameras, zoom, tap to focus, the six dots), reopened from the panel.
+- Landing lists what the app does: cameras, frames and shapes, the camera underneath.
 - Face detection: the sensor's own detector with face-priority 3A where offered (`core/camera/FaceMap`, tested).
 
 ## Components

@@ -1,6 +1,10 @@
 package com.aiyu.retrocam.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
@@ -87,9 +91,12 @@ fun ModeStrip(names: List<String>, selected: Int, onSelect: (Int) -> Unit, onTic
                 Box(
                     Modifier
                         .fillMaxHeight()
+                        .padding(vertical = 4.dp)
+                        .clip(CircleShape)
+                        .background(if (on) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
                         .clickable(role = Role.RadioButton) { select(i) }
                         .semantics { this.selected = i == current }
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

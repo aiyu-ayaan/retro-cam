@@ -38,6 +38,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cameraswitch
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.CropPortrait
+import androidx.compose.material.icons.rounded.DragIndicator
+import androidx.compose.material.icons.rounded.Grid3x3
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.PhotoSizeSelectLarge
+import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material.icons.rounded.FilterVintage
 import androidx.compose.material.icons.rounded.FlashAuto
 import androidx.compose.material.icons.rounded.FlashOff
@@ -92,6 +102,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aiyu.retrocam.R
 import com.aiyu.retrocam.SharedKeys
 import com.aiyu.retrocam.core.camera.CameraController
+import com.aiyu.retrocam.core.camera.Aspect
+import com.aiyu.retrocam.core.camera.InstantFrame
+import com.aiyu.retrocam.Prefs
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset as GOffset
 import com.aiyu.retrocam.core.camera.DateStamp
 import com.aiyu.retrocam.core.camera.FaceBox
 import com.aiyu.retrocam.filter.Filter
@@ -132,6 +147,13 @@ fun CameraScreen(filters: List<Filter>) {
     var zoomRange by remember { mutableStateOf(1f..1f) }
     var zoom by rememberSaveable(front) { mutableFloatStateOf(1f) }
     var tap by remember { mutableStateOf<Offset?>(null) }
+    var aspect by rememberSaveable { mutableStateOf(Aspect.THREE_FOUR) }
+    var frame by rememberSaveable { mutableStateOf(false) }
+    var timer by rememberSaveable { mutableIntStateOf(0) } // seconds: 0, 3, 10
+    var grid by rememberSaveable { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(false) }
+    var tips by rememberSaveable { mutableStateOf(!Prefs.tipsSeen(context)) }
+    var countdown by remember { mutableIntStateOf(0) }
     val flashOverlay = remember { Animatable(0f) }
 
     val controller = remember { CameraController(context, filter) }
@@ -166,9 +188,11 @@ fun CameraScreen(filters: List<Filter>) {
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         busy = true
         scope.launch {
+            for (n in timer downTo 1) { countdown = n; haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); delay(1000) }
+            countdown = 0
             if (!reduced) launch { flashOverlay.snapTo(0.85f); flashOverlay.animateTo(0f, tween(150)) }
             try {
-                val uri = controller.capture(dateOn)
+                val uri = controller.capture(dateOn, aspect, frame)
                 lastUri = uri
                 thumb = withContext(Dispatchers.IO) { runCatching { context.contentResolver.loadThumbnail(uri, Size(192, 192), null) }.getOrNull() }
             } catch (e: Exception) {
@@ -189,54 +213,54 @@ fun CameraScreen(filters: List<Filter>) {
             TopControls(
                 flash = flash, flashEnabled = !front, onFlash = { flash = nextFlash(flash) },
                 dateOn = dateOn, onDate = { dateOn = !dateOn },
-                onCameras = { picker = true },
+                onCameras = { picker = true }, moreOpen = more, onMore = { more = !more },
             )
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(3f / 4f)
-                    .sharedBoundsOrSelf(SharedKeys.LENS, RoundedCornerShape(4.dp))
-                    .clip(RoundedCornerShape(4.dp)),
-            ) {
-                AndroidView({ previewView }, Modifier.fillMaxSize())
-                Overlays(faces, tap, busy)
-                if (dateOn) {
-                    Text(
-                        DateStamp.format(LocalDate.now()),
-                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold),
-                        color = Color(DateStamp.COLOR),
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp),
-                    )
-                }
-                // Tap to focus and meter there; pinch to zoom across the whole range.
-                Box(
-                    Modifier.fillMaxSize()
-                        .pointerInput(Unit) {
-                            detectTapGestures { p ->
+            // The viewfinder takes the space left over and keeps the chosen shape (and print shape with a frame).
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                val shape = if (frame) InstantFrame.printAspect(aspect.ratio) else aspect.ratio
+                BoxWithConstraints(
+                    Modifier
+                        .aspectRatio(shape)
+                        .sharedBoundsOrSelf(SharedKeys.LENS, RoundedCornerShape(4.dp))
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color(InstantFrame.COLOR)),
+                ) {
+                    // Instant print: picture inset by the film's borders, same proportions as the saved photo.
+                    val inner = if (frame) maxWidth / (1f + 2f * InstantFrame.SIDE) else maxWidth
+                    val side = if (frame) inner * InstantFrame.SIDE else 0.dp
+                    Box(
+                        Modifier
+                            .padding(start = side, end = side, top = side)
+                            .fillMaxWidth()
+                            .aspectRatio(aspect.ratio)
+                            .clip(RoundedCornerShape(if (frame) 0.dp else 4.dp)),
+                    ) {
+                        Viewfinder(
+                            previewView, faces, tap, busy, dateOn, grid, countdown, zoomStops, zoom, zoomRange,
+                            onTap = { p ->
                                 controller.focus(previewView.meteringPointFactory.createPoint(p.x, p.y))
                                 haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                                 tap = p
-                            }
-                        }
-                        .pointerInput(zoomRange) {
-                            detectTransformGestures { _, _, scale, _ ->
-                                zoom = (zoom * scale).coerceIn(zoomRange.start, zoomRange.endInclusive)
-                            }
-                        },
-                )
-                if (zoomStops.size > 1) {
-                    ZoomStops(zoomStops, zoom, onPick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                        zoom = it
-                    }, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+                            },
+                            onZoom = { zoom = it },
+                            onZoomStop = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); zoom = it },
+                        )
+                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = flashOverlay.value }.background(Color.White))
+                    }
                 }
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = flashOverlay.value }.background(Color.White))
             }
-            Spacer(Modifier.weight(1f))
-            ModeStrip(filters.map { it.stock.name }, index, onSelect = ::pick, onTick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) })
-            Spacer(Modifier.weight(1f))
+            if (timer > 0) {
+                Text(
+                    "${timer}s",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.align(Alignment.Start).padding(start = 16.dp, top = 8.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -246,40 +270,129 @@ fun CameraScreen(filters: List<Filter>) {
                 Shutter(::shoot, busy, stringResource(R.string.shutter))
                 FlipButton(hasFront, onFlip = { front = !front })
             }
-            Spacer(Modifier.weight(1f))
+            ModeStrip(
+                filters.map { it.stock.name }, index, onSelect = ::pick,
+                onTick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) },
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 140.dp))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 180.dp))
+
+        if (more) {
+            val off = stringResource(R.string.off)
+            MorePanel(
+                listOf(
+                    MoreItem(Icons.Rounded.PhotoSizeSelectLarge, stringResource(R.string.more_aspect), aspect.label, false) { aspect = aspect.next() },
+                    MoreItem(Icons.Rounded.CropPortrait, stringResource(R.string.more_frame), if (frame) stringResource(R.string.on) else off, frame) { frame = !frame },
+                    MoreItem(Icons.Rounded.Timer, stringResource(R.string.more_timer), if (timer == 0) off else "${timer}s", timer > 0) {
+                        timer = when (timer) { 0 -> 3; 3 -> 10; else -> 0 }
+                    },
+                    MoreItem(Icons.Rounded.Grid3x3, stringResource(R.string.more_grid), null, grid) { grid = !grid },
+                    MoreItem(Icons.Rounded.CalendarToday, stringResource(R.string.more_date), null, dateOn) { dateOn = !dateOn },
+                    MoreItem(Icons.Rounded.FilterVintage, stringResource(R.string.cameras_title), null, false) { more = false; picker = true },
+                    MoreItem(Icons.Rounded.Lightbulb, stringResource(R.string.more_tips), null, false) { more = false; tips = true },
+                ),
+                onDismiss = { more = false },
+            )
+        }
+        if (tips) {
+            Tips(
+                listOf(
+                    Tip(Icons.Rounded.Swipe, stringResource(R.string.tip_cameras_title), stringResource(R.string.tip_cameras_body), Alignment.BottomCenter),
+                    Tip(Icons.Rounded.ZoomIn, stringResource(R.string.tip_zoom_title), stringResource(R.string.tip_zoom_body), Alignment.BottomCenter),
+                    Tip(Icons.Rounded.TouchApp, stringResource(R.string.tip_focus_title), stringResource(R.string.tip_focus_body), Alignment.Center),
+                    Tip(Icons.Rounded.DragIndicator, stringResource(R.string.tip_more_title), stringResource(R.string.tip_more_body), Alignment.TopEnd),
+                ),
+                onDone = { tips = false; Prefs.setTipsSeen(context) },
+            )
+        }
     }
 
     if (picker) CameraPicker(filters, index, onPick = { pick(it); picker = false }, onDismiss = { picker = false })
 }
 
+/** The live picture and everything drawn on it. */
 @Composable
-private fun TopControls(flash: Int, flashEnabled: Boolean, onFlash: () -> Unit, dateOn: Boolean, onDate: () -> Unit, onCameras: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val (icon, label) = flashIcon(flash)
-        // shortcut: no flash on the front camera until the screen flash lands (Phase 3 TODO).
-        IconButton(onFlash, enabled = flashEnabled) {
-            Icon(icon, stringResource(label), tint = if (flash == ImageCapture.FLASH_MODE_ON) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-        }
-        Spacer(Modifier.weight(1f))
-        // Date stamp: a small pill, lit in the stamp's orange when on.
-        IconToggleButton(dateOn, { onDate() }, Modifier.size(width = 88.dp, height = 48.dp)) {
+private fun Viewfinder(
+    previewView: PreviewView, faces: List<FaceBox>, tap: Offset?, busy: Boolean, dateOn: Boolean, grid: Boolean, countdown: Int,
+    zoomStops: List<Float>, zoom: Float, zoomRange: ClosedFloatingPointRange<Float>,
+    onTap: (Offset) -> Unit, onZoom: (Float) -> Unit, onZoomStop: (Float) -> Unit,
+) {
+    val current by androidx.compose.runtime.rememberUpdatedState(zoom)
+    Box(Modifier.fillMaxSize()) {
+        AndroidView({ previewView }, Modifier.fillMaxSize())
+        if (grid) ThirdsGrid()
+        Overlays(faces, tap, busy)
+        if (dateOn) {
             Text(
-                stringResource(R.string.date_short),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp),
-                color = if (dateOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .background(if (dateOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-                    .semantics { contentDescription = "Date stamp" },
+                DateStamp.format(LocalDate.now()),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold),
+                color = Color(DateStamp.COLOR),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(start = 14.dp, end = 14.dp, bottom = 64.dp),
             )
         }
+        // Tap to focus and meter there; pinch to zoom across the whole range.
+        Box(
+            Modifier.fillMaxSize()
+                .pointerInput(Unit) { detectTapGestures { onTap(it) } }
+                .pointerInput(zoomRange) {
+                    detectTransformGestures { _, _, scale, _ -> onZoom((current * scale).coerceIn(zoomRange.start, zoomRange.endInclusive)) }
+                },
+        )
+        if (zoomStops.size > 1) ZoomStops(zoomStops, zoom, onZoomStop, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
+        if (countdown > 0) {
+            Text(
+                "$countdown",
+                style = MaterialTheme.typography.displayLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+    }
+}
+
+/** Rule-of-thirds lines. */
+@Composable
+private fun ThirdsGrid() {
+    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+    Canvas(Modifier.fillMaxSize()) {
+        for (k in 1..2) {
+            val x = size.width * k / 3f
+            val y = size.height * k / 3f
+            drawLine(line, GOffset(x, 0f), GOffset(x, size.height), 1.dp.toPx())
+            drawLine(line, GOffset(0f, y), GOffset(size.width, y), 1.dp.toPx())
+        }
+    }
+}
+
+@Composable
+private fun TopControls(
+    flash: Int, flashEnabled: Boolean, onFlash: () -> Unit, dateOn: Boolean, onDate: () -> Unit,
+    onCameras: () -> Unit, moreOpen: Boolean, onMore: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Left pill: quick toggles.
+        Row(Modifier.background(colors.surfaceContainerHigh, CircleShape).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            val (icon, label) = flashIcon(flash)
+            // shortcut: no flash on the front camera until the screen flash lands (Phase 3 TODO).
+            IconButton(onFlash, enabled = flashEnabled) {
+                Icon(icon, stringResource(label), tint = if (flash == ImageCapture.FLASH_MODE_ON) colors.primary else colors.onSurface)
+            }
+            IconToggleButton(dateOn, { onDate() }) {
+                Icon(Icons.Rounded.CalendarToday, stringResource(R.string.date_stamp), tint = if (dateOn) colors.primary else colors.onSurface)
+            }
+        }
         Spacer(Modifier.weight(1f))
-        IconButton(onCameras) { Icon(Icons.Rounded.FilterVintage, stringResource(R.string.choose_camera), tint = MaterialTheme.colorScheme.onSurface) }
+        FilledTonalIconButton(onCameras) { Icon(Icons.Rounded.FilterVintage, stringResource(R.string.choose_camera)) }
+        Spacer(Modifier.size(8.dp))
+        // Six dots: the quick-settings panel. White when open.
+        IconToggleButton(
+            moreOpen, { onMore() },
+            Modifier.background(if (moreOpen) colors.onSurface else colors.surfaceContainerHigh, CircleShape),
+        ) {
+            Icon(Icons.Rounded.DragIndicator, stringResource(R.string.more), Modifier.rotate(90f), tint = if (moreOpen) colors.surface else colors.onSurface)
+        }
     }
 }
 

@@ -169,7 +169,7 @@ class CameraController(context: Context, initial: Filter) {
     }
 
     /** Takes one photo with the current look and saves it. Returns its MediaStore Uri. */
-    suspend fun capture(dateStamp: Boolean): Uri {
+    suspend fun capture(dateStamp: Boolean, aspect: Aspect = Aspect.THREE_FOUR, frame: Boolean = false): Uri {
         val capture = checkNotNull(imageCapture) { "Camera not bound" }
         val look = filter
         val amount = strength
@@ -177,13 +177,15 @@ class CameraController(context: Context, initial: Filter) {
         val max = offscreen.maxSize()
         val bitmap = withContext(Dispatchers.Default) { decode(jpeg, max) }
         val seed = Random.nextFloat() * 64f
-        val filmed = offscreen.process(bitmap, rotation, look, amount, seed, Random.nextLong())
+        var photo = offscreen.process(bitmap, rotation, look, amount, seed, Random.nextLong())
         return withContext(Dispatchers.IO) {
             try {
-                if (dateStamp) DateStamp.draw(filmed)
-                PhotoSaver.save(appContext, filmed, jpeg)
+                photo = PhotoShape.crop(photo, aspect.ratio)
+                if (dateStamp) DateStamp.draw(photo) // on the picture, inside any frame
+                if (frame) photo = PhotoShape.frame(photo)
+                PhotoSaver.save(appContext, photo, jpeg)
             } finally {
-                filmed.recycle()
+                photo.recycle()
             }
         }
     }

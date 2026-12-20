@@ -26,6 +26,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aiyu.retrocam.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.CropPortrait
+import androidx.compose.material.icons.rounded.FilterVintage
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.StringRes
 
 /** First launch only: wordmark, the turning film lens, one promise and one action. */
 @Composable
@@ -70,6 +80,31 @@ fun LandingScreen(swatches: List<Color>, onStart: () -> Unit) {
             )
             Spacer(Modifier.height(24.dp))
             SwatchStrip(swatches)
+            Spacer(Modifier.height(28.dp))
+            Column(Modifier.widthIn(max = 420.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Feature(Icons.Rounded.FilterVintage, R.string.feature_cameras_title, R.string.feature_cameras_body)
+                Feature(Icons.Rounded.CropPortrait, R.string.feature_frame_title, R.string.feature_frame_body)
+                Feature(Icons.Rounded.ZoomIn, R.string.feature_camera_title, R.string.feature_camera_body)
+            }
+        }
+    }
+}
+
+/** One thing the app does: icon in an amber circle, a title and a line. */
+@Composable
+private fun Feature(icon: ImageVector, @StringRes title: Int, @StringRes body: Int) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().background(colors.surfaceContainer, RoundedCornerShape(20.dp)).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.size(44.dp).background(colors.primary, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = colors.onPrimary)
+        }
+        Spacer(Modifier.size(16.dp))
+        Column {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+            Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
     }
 }

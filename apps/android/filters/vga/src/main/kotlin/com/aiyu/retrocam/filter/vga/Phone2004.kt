@@ -13,7 +13,7 @@ class Phone2004 : FilterProvider {
         hueSat = floatArrayOf(-0.1f, 0f, 0.1f, 0f, -0.1f, 0f),
         highlightRolloff = 0f, bloom = 0.35f, bloomThreshold = 0.6f,
         contrast = 0.25f, saturation = 0.85f,
-        smear = 0.8f, distortion = 0.35f, softness = 1f, sharpen = 1.1f, aberration = 0.003f, vignette = 0.35f,
+        smear = 0.8f, distortion = 0.35f, softness = 0.8f, sharpen = 0.5f, aberration = 0.003f, vignette = 0.35f,
         jpeg = 1f, chromaNoise = 1f, grain = 0.2f,
     )
 }

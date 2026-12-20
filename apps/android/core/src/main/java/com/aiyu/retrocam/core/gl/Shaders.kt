@@ -184,16 +184,19 @@ void main() {
         vec3 chromaSite = at((floor(px / (uBlockPx * 0.25)) + 0.5) * uBlockPx * 0.25 / uRes);
         float y = dot(c, LUMA);
         float yMean = dot(mean, LUMA);
-        float even = 1.0 - smoothstep(0.02, 0.12, abs(y - yMean) + length(b0 - b3) * 0.5);
-        y = mix(y, yMean, uJpeg * 0.6 * even);
+        float even = 1.0 - smoothstep(0.01, 0.05, abs(y - yMean) + length(b0 - b3) * 0.5);
+        y = mix(y, yMean, uJpeg * 0.35 * even);
         vec3 chroma = mix(chromaSite - dot(chromaSite, LUMA), mean - yMean, uJpeg * 0.5);
         c = mix(c, vec3(y) + chroma, uJpeg);
     }
-    // Softness: a 4-tap box a few texels wide, the mush of a 2-3 MP sensor behind a plastic lens.
+    // Softness: a 3x3 tent blur a texel or two wide, the mush of a 2-3 MP sensor behind a plastic lens.
+    // (Sparse taps further apart read as ghost copies, not blur.)
     if (uSoftness > 0.0) {
-        vec2 r = uTexel * (1.0 + 3.0 * uSoftness);
-        vec3 s = (src(t + r) + src(t - r) + src(t + vec2(r.x, -r.y)) + src(t + vec2(-r.x, r.y))) * 0.25;
-        c = mix(c, s, uSoftness);
+        vec2 r = uTexel * (1.0 + 1.5 * uSoftness);
+        vec3 s = c * 0.25
+            + (src(t + vec2(r.x, 0.0)) + src(t - vec2(r.x, 0.0)) + src(t + vec2(0.0, r.y)) + src(t - vec2(0.0, r.y))) * 0.125
+            + (src(t + r) + src(t - r) + src(t + vec2(r.x, -r.y)) + src(t + vec2(-r.x, r.y))) * 0.0625;
+        c = mix(c, s, min(uSoftness * 1.5, 1.0));
     }
     if (uSharpen > 0.0) {
         vec3 n = (src(t + vec2(uTexel.x, 0.0)) + src(t - vec2(uTexel.x, 0.0))
