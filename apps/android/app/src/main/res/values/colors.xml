@@ -2,4 +2,8 @@
     <color name="ic_launcher_background">#2B1A12</color>
     <!-- Matches the theme's surface so the window never flashes another colour before Compose draws. -->
     <color name="canvas">#1A120E</color>
+    <!-- Logo palette (development/docs/08-brand.md): gold card, film-red disc, paper = the undeveloped disc. -->
+    <color name="brand_gold">#F2B84B</color>
+    <color name="brand_red">#E8553A</color>
+    <color name="brand_paper">#F6EBDD</color>
 </resources>

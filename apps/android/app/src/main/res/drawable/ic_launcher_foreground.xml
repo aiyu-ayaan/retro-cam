@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lens ring + aperture dot on a 108dp adaptive canvas (safe zone 66dp). -->
+<!-- Instant mark: an instant print (gold card) whose window holds a lens disc (film red).
+     256-grid paths from development/brand/build.py at scale 0.25, centred on the 108dp canvas (safe zone 66dp).
+     The window is a real hole, so the monochrome layer reuses this file. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F2B84B"
-        android:pathData="M54,30a24,24 0,1 1,0 48a24,24 0,1 1,0 -48zM54,38a16,16 0,1 0,0 32a16,16 0,1 0,0 -32z" />
-    <path android:fillColor="#E8553A"
-        android:pathData="M54,47a7,7 0,1 1,0 14a7,7 0,1 1,0 -14z" />
+    <group android:translateX="22" android:translateY="22" android:scaleX="0.25" android:scaleY="0.25">
+        <path android:fillColor="@color/brand_gold" android:fillType="evenOdd"
+            android:pathData="M60,28H196A20,20 0 0 1 216,48V208A20,20 0 0 1 196,228H60A20,20 0 0 1 40,208V48A20,20 0 0 1 60,28ZM70,48H186A10,10 0 0 1 196,58V162A10,10 0 0 1 186,172H70A10,10 0 0 1 60,162V58A10,10 0 0 1 70,48Z" />
+        <path android:fillColor="@color/brand_red"
+            android:pathData="M128,68A42,42 0 1 0 128,152A42,42 0 1 0 128,68Z" />
+    </group>
 </vector>

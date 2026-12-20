@@ -1,0 +1,34 @@
+{
+  "brand": "RetroCam",
+  "tagline": "Shoot the past, at full resolution",
+  "brief": "An Android camera that renders full-resolution photos through retro film and early-digital looks, then reveals each shot as a print. The old icon, a lens ring, looked like every camera app.",
+  "adjectives": ["warm", "nostalgic", "crafted", "playful"],
+  "criteria": "Distinct from lens and aperture icons, clear at 16 px, works in one colour, keeps the gold and film-red equity.",
+  "industry": "consumer-app",
+  "nav": ["Looks", "Prints", "Download"],
+  "brand_color": "#2B1A12",
+  "tile_color": "#2B1A12",
+  "greyscale": false,
+  "final": true,
+  "designer": "RetroCam",
+  "concepts": [
+    {
+      "name": "Instant",
+      "symbol": "logo/instant-color-light.svg",
+      "lockup": "logo/lockup-horizontal-color-light.svg",
+      "stacked": "logo/lockup-stacked-color.svg",
+      "symbol_on_tile": "logo/instant-color.svg",
+      "stacked_on_tile": "logo/lockup-stacked-color.svg",
+      "symbol_on_dark": "logo/instant-color.svg",
+      "lockup_on_dark": "logo/lockup-horizontal-color.svg",
+      "stacked_on_dark": "logo/lockup-stacked-color.svg",
+      "idea": "The print is the camera: an instant print whose window holds a lens disc.",
+      "rationale": [
+        "Mirrors the app's print reveal after every shot",
+        "Keeps the round lens and the gold/red equity of the old icon",
+        "Three primitives, one radius family: clear at 16 px, animates element by element"
+      ]
+    }
+  ],
+  "recommendation": "Instant: final artwork, launcher icon and animated splash are in the app."
+}

@@ -13,6 +13,7 @@ only to learn which effect modules a look like this needs. Its code, shaders, LU
 | [05-architecture.md](05-architecture.md) | Modules, GL pipeline, threading, coordinate maths |
 | [06-ui-design.md](06-ui-design.md) | Material 3 Expressive UI spec |
 | [07-release-signing.md](07-release-signing.md) | Release keystore alias and `keystore.properties` setup |
+| [08-brand.md](08-brand.md) | Instant logo: construction, colours, lockups, launcher icon, animated splash |
 | [../TODO.md](../TODO.md) | Phased task list |
 
 ## Status (2026-12-20)

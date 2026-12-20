@@ -14,6 +14,7 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 
 ## Phase 1 — Project setup (`apps/android`)
 - [x] Wrapper (Gradle 9.7.1), launcher icon, `FilmStock`
+- [x] Brand: Instant logo kit, new launcher icon, element-by-element animated splash (`docs/08-brand.md`, #9)
 - [x] Filter modules: `filters/api` + one module per look, auto-included, found by `ServiceLoader`
 - [x] `settings.gradle.kts`, root and module `build.gradle.kts`, `libs.versions.toml` (versions in [05](docs/05-architecture.md))
 - [x] `app` manifest (CAMERA, `largeHeap`, GLES 3), dev/prod flavors
