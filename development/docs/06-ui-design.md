@@ -50,12 +50,21 @@ Routes (`app/RetroCamNavHost.kt`, typed): `Landing` (first launch only, flag in 
 
 (The icons above are a sketch. The app uses Material Symbols vectors, never emoji.)
 
-Implemented (v0, `app/camera/CameraScreen.kt`): near-black surround (`surfaceContainerLowest`), a top row with
-flash (cycles off/auto/on; disabled on the front camera until screen flash lands) and the date-stamp toggle
-(default from the look), the 3:4 `PreviewView` (TextureView mode so it clips to 32 dp corners) with a live
-date-stamp overlay, stock name + tagline (120 ms crossfade), a centred swatch strip, then last photo ·
-`ShutterButton` (ring + disc that sinks on press, `LoadingIndicator` while processing) · flip. Still to do from the
-table below: floating toolbar, morphing chips, strength sheet, volume-key shutter.
+Implemented (2026-12-20, after device feedback that the Material layout did not feel retro): the camera screen is
+the **back of a 2000s CCD pocket camera** (`app/camera/CameraScreen.kt`, parts in `ui-shared/retro/`).
+
+- Body: brushed aluminium (`Modifier.brushedMetal()`: 6-stop sheen + seeded horizontal streaks), dark status-bar icons.
+- Top plate: status LED (green ready, blinking orange while saving; solid under reduced motion), engraved
+  RETROCAM, the current camera's model plate (tap = choose camera).
+- Rear LCD (`LcdBezel`): black bezel, glass reflection, live filtered 3:4 preview with an OSD: `P` mode, camera
+  name, `[0123]` shots left (free space / 8 MB), battery glyph, AF brackets, flash state, orange date stamp.
+- Rubber keys with engraved labels: FLASH (off/auto/on), DATE, MENU (camera picker sheet).
+- **Choosing the camera**: each look is a camera. A knurled `ModeDial` snaps camera by camera under an index
+  notch (haptic tick per detent); MENU and the model plate open `CameraPicker`, a grid of camera cards.
+- Bottom: PLAY (last-photo thumbnail), chrome `ChromeShutter` (domed cap sinks on press, LoadingIndicator while
+  saving), SWAP (front/back, icon spins).
+- Body colours are material colours (`DigicamColors`), content like the film swatches; text pairs checked
+  (engraved 5.6:1, rubber labels 9:1).
 
 ## Components
 

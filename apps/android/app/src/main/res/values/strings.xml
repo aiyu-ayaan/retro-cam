@@ -19,6 +19,13 @@
     <string name="date_stamp">Date stamp</string>
     <string name="last_photo">Open last photo</string>
     <string name="film_picker">Film</string>
+    <string name="choose_camera">Choose camera</string>
+    <string name="cameras_title">Cameras</string>
+    <string name="key_flash">FLASH</string>
+    <string name="key_date">DATE</string>
+    <string name="key_menu">MENU</string>
+    <string name="key_play">PLAY</string>
+    <string name="key_swap">SWAP</string>
     <string name="save_failed">Couldn\'t save the photo</string>
     <string name="camera_failed">Couldn\'t open the camera</string>
     <string name="retry">Retry</string>
