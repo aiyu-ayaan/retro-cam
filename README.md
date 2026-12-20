@@ -37,10 +37,12 @@ RetroCam captures at the sensor's maximum resolution, runs the photo through a f
 
 ## Screenshots
 
-| Settings | Updates | About |
-|:---:|:---:|:---:|
-| <img src="screenshots/settings.jpg" width="240" alt="Settings screen" /> | <img src="screenshots/updates.jpg" width="240" alt="Updates screen" /> | <img src="screenshots/about.jpg" width="240" alt="About screen" /> |
-| Location tagging, haptics, tips, permissions | Check, download and install from GitHub releases | Version, privacy, developer and source |
+| Camera | Settings | Updates | About |
+|:---:|:---:|:---:|:---:|
+| <img src="screenshots/camera.jpg" width="200" alt="Camera screen" /> | <img src="screenshots/settings.jpg" width="200" alt="Settings screen" /> | <img src="screenshots/updates.jpg" width="200" alt="Updates screen" /> | <img src="screenshots/about.jpg" width="200" alt="About screen" /> |
+| Viewfinder, look picker, shutter | Location tagging, haptics, tips, permissions | Check, download and install from GitHub releases | Version, privacy, developer and source |
+
+The camera shot is a real screenshot with the viewfinder and last-photo thumbnail replaced by the Tokyo '96 test-scene render, so no personal surroundings are published.
 
 ## Film stocks
 
