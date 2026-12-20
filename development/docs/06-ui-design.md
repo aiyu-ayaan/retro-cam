@@ -1,0 +1,67 @@
+# 06 — UI design (Material 3 Expressive)
+
+Stack: Jetpack Compose, `MaterialExpressiveTheme` with `MotionScheme.expressive()`, material3 1.5.0-alpha26.
+
+## Theme
+
+- **Dark only** for the camera screen: a viewfinder needs a dark surround so the eye judges the image, not the chrome.
+- Fixed warm brand scheme (not dynamic colour), so the retro identity holds on every phone:
+  primary = craft gold (~`#F2B84B`), tertiary = film red-orange (~`#E8553A`), surfaces = deep brown-black
+  (`#1A120E` → `surfaceContainerHighest` `#3A2C24`). Generate the full tonal scheme with Material Theme Builder
+  from seed `#A16207`, then check every on-pair for 4.5:1 contrast.
+- Typography: Roboto Flex (M3 default) for UI. Monospace digits for the date stamp and counters. Pixel and arcade
+  fonts were rejected: they read as gaming, not photography.
+- Shapes: viewfinder `extraLargeIncreased` (32 dp) corners; film chips use `MaterialShapes` (see below).
+- Colour tokens only come from `MaterialTheme.colorScheme`. The only raw colours are the film swatches (content).
+
+## Screen layout (portrait, compact width)
+
+```
+┌──────────────────────────────┐
+│  [⚡ flash] [📅 date] [◐ strength]   ← HorizontalFloatingToolbar (top, over status-bar inset)
+│ ┌──────────────────────────┐ │
+│ │                          │ │
+│ │   live filtered preview  │ │  ← 3:4 PreviewView (CameraEffect), 32 dp corners, date stamp overlay bottom-right
+│ │                          │ │
+│ └──────────────────────────┘ │
+│   CCD '03 · Early-2000s…     │  ← stock name (titleMedium) + tagline (bodySmall, onSurfaceVariant)
+│  ○ ○ ✿ ○ ○ ○ ○ ○             │  ← film picker: LazyRow of swatch chips, selected one morphs
+│  [thumb]    ( ◉ )    [⟲]     │  ← last photo · shutter · flip camera
+└──────────────────────────────┘
+```
+
+(The icons above are a sketch. The app uses Material Symbols vectors, never emoji.)
+
+## Components
+
+| Element | Component | Expressive detail |
+|---------|-----------|-------------------|
+| Top controls | `HorizontalFloatingToolbar` | icon toggles; flash cycles off/auto/on with an animated icon. Front camera: **screen flash** (`ImageCapture.FLASH_MODE_SCREEN` + `ScreenFlash` overlay at full brightness, warm white) |
+| Strength | `Slider` in a `ModalBottomSheet` (or expanding toolbar) | 0–100 %, live preview while dragging, haptic tick at 0/50/100 |
+| Film picker | `LazyRow` of 56 dp swatch chips | selected chip morphs `MaterialShapes.Circle → Cookie9Sided` (`Morph(...).toPath(progress)`) with the spatial spring; scales 1.0 → 1.15 |
+| Shutter | `FilledIconButton`, large size, `IconButtonDefaults.shapes()` | press morphs round → squircle; becomes a `LoadingIndicator` while processing |
+| Flip camera | `FilledTonalIconButton` | icon rotates 180° with the spring |
+| Thumbnail | 48 dp, `large` shape | pops in with a scale spring after a save |
+| Capture feedback | full-viewfinder flash overlay (alpha 0.8 → 0, ~150 ms) + `HapticFeedbackType.Confirm` | turned off under reduced motion; haptic kept |
+| Errors | `Snackbar` | e.g. "Couldn't save photo — storage full", with Retry |
+| Permission | full-screen empty state: illustration, `titleLarge` reason, filled "Allow camera" button, "Open settings" if permanently denied | |
+
+## Motion
+
+- Component state changes (chip select, shutter press, toggles) use `MaterialTheme.motionScheme` spatial and effects springs.
+- Stock change: a 120 ms crossfade of the stock name. The preview switches instantly, since the shader just swaps uniforms.
+- Respect reduced motion: no flash overlay or morph scale; state still changes.
+
+## Accessibility
+
+- Every icon button has a `contentDescription` and announces its state (flash mode, date stamp on/off).
+- Touch targets ≥ 48 dp, ≥ 8 dp apart. The swatch row has 56 dp chips.
+- Film chips: `Role.RadioButton` + `selected` semantics, with stock name and tagline as the label.
+- Volume keys trigger the shutter (standard camera behaviour).
+- Font scale: the name and tagline wrap instead of truncating. Test at 200 %.
+
+## Large screens and landscape (backlog)
+
+The UI is portrait-locked in v1; Android 16+ ignores this on sw600dp+. Plan: on medium and expanded widths, place the
+controls in a vertical rail beside a centred viewfinder (canonical supporting-pane layout). Icons counter-rotate
+with device orientation, like the system camera.
