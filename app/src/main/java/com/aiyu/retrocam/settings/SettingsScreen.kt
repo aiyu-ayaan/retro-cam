@@ -34,7 +34,7 @@ import com.aiyu.retrocam.ui.SectionTitle
 import com.aiyu.retrocam.ui.SwitchRow
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenUpdates: () -> Unit) {
     val context = LocalContext.current
     var geotag by remember { mutableStateOf(Prefs.geotag(context) && LastLocation.granted(context)) }
     var haptics by remember { mutableStateOf(Prefs.haptics(context)) }
@@ -81,6 +81,11 @@ fun SettingsScreen(onBack: () -> Unit) {
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }
+        }
+
+        SectionTitle(stringResource(R.string.settings_app))
+        Group {
+            LinkRow(Icons.Rounded.SystemUpdate, stringResource(R.string.update_title), stringResource(R.string.settings_updates_body), onClick = onOpenUpdates)
         }
     }
 }

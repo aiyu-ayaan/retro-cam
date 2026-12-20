@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Updates: one GET of the public GitHub release list, and the APK download when you ask for it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The system installer still asks before anything is replaced. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Photos go to MediaStore (minSdk 29, scoped storage): no storage permission needed. -->
 
     <!-- Only used when Settings -> Add location to photos is on. -->
@@ -34,6 +38,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver android:name=".update.UpdateInstallReceiver" android:exported="false" />
     </application>
 
 </manifest>

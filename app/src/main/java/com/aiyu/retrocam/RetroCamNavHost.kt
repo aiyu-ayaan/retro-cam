@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -38,6 +39,7 @@ sealed interface Route {
     @Serializable data object Print : Route
     @Serializable data object Gallery : Route
     @Serializable data object Settings : Route
+    @Serializable data object Updates : Route
     @Serializable data class Viewer(val photoId: Long) : Route
     @Serializable data class Editor(val uri: String) : Route
 }
@@ -62,6 +64,10 @@ fun RetroCamNavHost(start: Route) {
         popUpTo(nav.graph.id) { inclusive = true } // back from the camera leaves the app, not onboarding
         launchSingleTop = true
     }
+
+    // Silent launch check (at most hourly); a newer release opens the offer sheet.
+    LaunchedEffect(Unit) { com.aiyu.retrocam.core.update.AppUpdater.get(context).check() }
+    com.aiyu.retrocam.update.UpdateHost()
 
     SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
@@ -138,8 +144,12 @@ fun RetroCamNavHost(start: Route) {
                     NavScreen(this) {
                         com.aiyu.retrocam.settings.SettingsScreen(
                             onBack = { nav.popBackStack() },
+                            onOpenUpdates = { nav.navigate(Route.Updates) },
                         )
                     }
+                }
+                composable<Route.Updates> {
+                    NavScreen(this) { com.aiyu.retrocam.update.UpdateScreen(onBack = { nav.popBackStack() }) }
                 }
                 composable<Route.Print> {
                     NavScreen(this) { com.aiyu.retrocam.camera.PrintScreen(onBack = { nav.popBackStack() }) }
