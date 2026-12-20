@@ -63,6 +63,12 @@ the **back of a 2000s CCD pocket camera** (`app/camera/CameraScreen.kt`, parts i
   notch (haptic tick per detent); MENU and the model plate open `CameraPicker`, a grid of camera cards.
 - Bottom: PLAY (last-photo thumbnail), chrome `ChromeShutter` (domed cap sinks on press, LoadingIndicator while
   saving), SWAP (front/back, icon spins).
+- Face detection: the sensor's own detector (Camera2 `STATISTICS_FACE_DETECT_MODE`, no extra stream, no ML
+  library), with face-priority 3A where the camera offers it, so focus and exposure follow faces. Faces show as thin
+  white frames on the LCD, green while the shutter fires. Mapping in `core/camera/FaceMap` (unit tested).
+- ZOOM key (shown when the camera has more than one stop): cycles ultra-wide (below 1x, when present), 1x, 2x and
+  5x within range. The logical camera switches physical lenses itself; the OSD shows the ratio when not 1x.
+- Tap the LCD to focus and meter there; green brackets mark the spot for 1.5 s.
 - Body colours are material colours (`DigicamColors`), content like the film swatches; text pairs checked
   (engraved 5.6:1, rubber labels 9:1).
 

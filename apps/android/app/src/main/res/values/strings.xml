@@ -24,6 +24,8 @@
     <string name="key_flash">FLASH</string>
     <string name="key_date">DATE</string>
     <string name="key_menu">MENU</string>
+    <string name="key_zoom">ZOOM</string>
+    <string name="zoom_description">Zoom %1$s. Change lens</string>
     <string name="key_play">PLAY</string>
     <string name="key_swap">SWAP</string>
     <string name="save_failed">Couldn\'t save the photo</string>

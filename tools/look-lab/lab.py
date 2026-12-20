@@ -21,11 +21,22 @@ STOCK = ROOT / "filters/api/src/main/kotlin/com/aiyu/retrocam/filter/FilmStock.k
 BLOOM_LONG_SIDE = 448
 
 
+# GLSL ES 1.00 section 3.6: reserved for future use. Desktop drivers accept some (half, flat); phone drivers do not.
+ES_RESERVED = set("""asm class union enum typedef template this packed goto switch default inline noinline volatile
+public static extern external interface flat long short double half fixed unsigned superp input output hvec2 hvec3
+hvec4 dvec2 dvec3 dvec4 fvec2 fvec3 fvec4 sampler1D sampler3D sampler1DShadow sampler2DShadow sampler2DRect
+sampler3DRect sampler2DRectShadow sizeof cast namespace using""".split())
+
+
 def glsl(name):
     src = SHADERS.read_text()
     m = re.search(r'const val %s = """(.*?)"""' % name, src, re.S)
     if not m:
         sys.exit(f"{name} not found in {SHADERS}")
+    code = re.sub(r"//[^\n]*", "", m.group(1))
+    bad = ES_RESERVED & set(re.findall(r"[A-Za-z_]\w*", code))
+    if bad:
+        sys.exit(f"{name}: GLSL ES reserved word(s) {sorted(bad)}: phone drivers reject them")
     return m.group(1).replace("SAMPLER", "sampler2D")
 
 

@@ -54,6 +54,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import com.aiyu.retrocam.core.camera.FaceBox
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -131,6 +142,9 @@ fun CameraScreen(filters: List<Filter>) {
     var thumb by remember { mutableStateOf<Bitmap?>(null) }
     var hasFront by remember { mutableStateOf(false) }
     var shotsLeft by remember { mutableIntStateOf(shotsLeft()) }
+    var zoomStops by remember { mutableStateOf(listOf(1f)) }
+    var zoom by rememberSaveable(front) { mutableFloatStateOf(1f) }
+    var tap by remember { mutableStateOf<Offset?>(null) }
     val battery = remember { batteryPercent(context) }
     val flashOverlay = remember { Animatable(0f) }
 
@@ -138,6 +152,7 @@ fun CameraScreen(filters: List<Filter>) {
 
     val controller = remember { CameraController(context, filter) }
     DisposableEffect(controller) { onDispose { controller.release() } }
+    val faces by controller.faces.collectAsState()
     val previewView = remember {
         PreviewView(context).apply {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE // TextureView: clips to the LCD glass
@@ -150,10 +165,14 @@ fun CameraScreen(filters: List<Filter>) {
         runCatching {
             hasFront = controller.hasFrontCamera()
             controller.bind(owner, previewView.surfaceProvider, front)
+            zoomStops = controller.zoomStops()
+            controller.setZoom(zoom)
         }.onFailure { snackbar.showSnackbar(cameraFailed) }
     }
     LaunchedEffect(filter) { controller.filter = filter }
     LaunchedEffect(flash) { controller.flashMode = flash }
+    LaunchedEffect(zoom) { controller.setZoom(zoom) }
+    LaunchedEffect(tap) { if (tap != null) { delay(1500); tap = null } }
 
     val saveFailed = stringResource(R.string.save_failed)
     val retry = stringResource(R.string.retry)
@@ -194,7 +213,17 @@ fun CameraScreen(filters: List<Filter>) {
                     .sharedBoundsOrSelf(SharedKeys.LENS, RoundedCornerShape(18.dp)),
             ) {
                 AndroidView({ previewView }, Modifier.fillMaxSize())
-                Osd(filter, flash, front, dateOn, battery, shotsLeft, busy)
+                Osd(filter, flash, front, dateOn, battery, shotsLeft, busy, zoom, faces, tap)
+                // Tap to focus and meter there, like half-pressing on a spot.
+                Box(
+                    Modifier.fillMaxSize().pointerInput(Unit) {
+                        detectTapGestures { p ->
+                            controller.focus(previewView.meteringPointFactory.createPoint(p.x, p.y))
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            tap = p
+                        }
+                    },
+                )
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = flashOverlay.value }.background(Color.White))
             }
             Spacer(Modifier.height(10.dp))
@@ -206,6 +235,15 @@ fun CameraScreen(filters: List<Filter>) {
                 }
                 RubberButton(stringResource(R.string.key_date), { dateOn = !dateOn }, description = stringResource(R.string.date_stamp) + if (dateOn) ", on" else ", off", active = dateOn) {
                     KeyIcon(Icons.Rounded.CalendarToday, if (dateOn) DigicamColors.ledBusy else DigicamColors.rubberLabel)
+                }
+                if (zoomStops.size > 1) {
+                    RubberButton(
+                        stringResource(R.string.key_zoom),
+                        { zoom = zoomStops[(zoomStops.indexOf(zoom) + 1) % zoomStops.size] },
+                        description = stringResource(R.string.zoom_description, zoomLabel(zoom)),
+                    ) {
+                        Text(zoomLabel(zoom), style = LcdStyle.copy(fontSize = 13.sp), color = DigicamColors.rubberLabel)
+                    }
                 }
                 RubberButton(stringResource(R.string.key_menu), { picker = true }, description = stringResource(R.string.choose_camera)) {
                     KeyIcon(Icons.Rounded.Menu)
@@ -268,20 +306,39 @@ private fun BrandPlate(filter: Filter, busy: Boolean, onChoose: () -> Unit) {
 
 /** On-screen display over the live picture, white mono text with a drop shadow like a real camera LCD. */
 @Composable
-private fun Osd(filter: Filter, flash: Int, front: Boolean, dateOn: Boolean, battery: Int, shots: Int, busy: Boolean) {
+private fun Osd(
+    filter: Filter, flash: Int, front: Boolean, dateOn: Boolean, battery: Int, shots: Int, busy: Boolean,
+    zoom: Float, faces: List<FaceBox>, tap: Offset?,
+) {
     val shadow = LcdStyle.copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 4f))
+    // Face frames sit on the picture itself, so they are laid out on the full LCD, not inside the OSD padding.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        faces.forEach { f ->
+            FaceFrame(maxWidth * f.left, maxHeight * f.top, maxWidth * (f.right - f.left), maxHeight * (f.bottom - f.top), busy)
+        }
+        tap?.let { p ->
+            with(density) { FocusBrackets(Modifier.offset(p.x.toDp() - 40.dp, p.y.toDp() - 30.dp).size(80.dp, 60.dp), DigicamColors.ledReady) }
+        }
+    }
     Box(Modifier.fillMaxSize().padding(10.dp)) {
         Row(Modifier.align(Alignment.TopStart), verticalAlignment = Alignment.CenterVertically) {
             Text("P", style = shadow, color = DigicamColors.lcdText, modifier = Modifier.border(1.5.dp, DigicamColors.lcdText, RoundedCornerShape(3.dp)).padding(horizontal = 5.dp))
             Spacer(Modifier.width(8.dp))
             Text(filter.stock.name.uppercase(), style = shadow, color = DigicamColors.lcdText)
+            if (zoom != 1f) {
+                Spacer(Modifier.width(8.dp))
+                Text(zoomLabel(zoom), style = shadow, color = DigicamColors.lcdText)
+            }
         }
         Row(Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
             Text("[%04d]".format(shots), style = shadow, color = DigicamColors.lcdText, modifier = Modifier.semantics { contentDescription = "$shots shots left" })
             Spacer(Modifier.width(8.dp))
             BatteryGlyph(battery)
         }
-        FocusBrackets(Modifier.align(Alignment.Center), if (busy) DigicamColors.ledReady else DigicamColors.focus)
+        if (faces.isEmpty() && tap == null) {
+            FocusBrackets(Modifier.align(Alignment.Center), if (busy) DigicamColors.ledReady else DigicamColors.focus)
+        }
         Row(Modifier.align(Alignment.BottomStart), verticalAlignment = Alignment.CenterVertically) {
             Icon(flashIcon(flash).first, null, tint = DigicamColors.lcdText, modifier = Modifier.size(16.dp))
             Text(
@@ -298,6 +355,17 @@ private fun Osd(filter: Filter, flash: Int, front: Boolean, dateOn: Boolean, bat
         }
     }
 }
+
+/** A digicam face-detection frame: thin white box, green once the shutter is pressed. */
+@Composable
+private fun FaceFrame(x: Dp, y: Dp, w: Dp, h: Dp, locked: Boolean) {
+    Box(
+        Modifier.offset(x, y).size(w, h)
+            .border(2.dp, if (locked) DigicamColors.ledReady else DigicamColors.focus, RoundedCornerShape(2.dp)),
+    )
+}
+
+private fun zoomLabel(zoom: Float) = if (zoom % 1f == 0f) "${zoom.toInt()}×" else "%.1f×".format(zoom)
 
 @Composable
 private fun KeyIcon(icon: ImageVector, tint: Color = DigicamColors.rubberLabel) =

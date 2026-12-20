@@ -159,10 +159,10 @@ void main() {
     vec3 orig = src(t);
     if (uDistortion > 0.0) {
         // Barrel: sample further out toward the edges, normalised so the corners land on the input corners.
-        vec2 half = 0.5 * uRes / max(uRes.x, uRes.y);
-        vec2 d = (vUV - 0.5) * 2.0 * half;
+        vec2 hs = 0.5 * uRes / max(uRes.x, uRes.y);
+        vec2 d = (vUV - 0.5) * 2.0 * hs;
         float k = uDistortion * 0.6;
-        vec2 uv = 0.5 + (vUV - 0.5) * (1.0 + k * dot(d, d)) / (1.0 + k * dot(half, half));
+        vec2 uv = 0.5 + (vUV - 0.5) * (1.0 + k * dot(d, d)) / (1.0 + k * dot(hs, hs));
         t = (uTexMatrix * vec4(uv, 0.0, 1.0)).xy;
         buv = uv;
     }
