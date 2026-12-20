@@ -6,9 +6,30 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Release signing from gitignored keystore.properties; without it the release build is unsigned.
+// Release signing: env vars (CI) win over gitignored keystore.properties (local); neither = unsigned release.
 val keystoreProps = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
+
+fun signingValue(env: String, property: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: keystoreProps.getProperty(property)?.takeIf { it.isNotBlank() }
+
+// Version name lives in the root VERSION file, bumped by the release PR (.github/workflows/release.yml).
+val appVersionName = rootProject.file("VERSION").readText().trim()
+
+/**
+ * Packs X.Y.Z[-alpha|beta.N] into a code that rises with every release: 1.4.2-beta.3 = 10402103, 1.4.2 = 10402200.
+ * [build] (RETROCAM_BUILD, set by a `!patch` rebuild) fills a stable release's free last two digits.
+ */
+fun versionCodeOf(name: String, build: Int = System.getenv("RETROCAM_BUILD")?.toIntOrNull() ?: 0): Int {
+    val match = Regex("""^(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta)\.(\d+))?$""").matchEntire(name)
+        ?: error("VERSION '$name' is not X.Y.Z or X.Y.Z-alpha|beta.N")
+    val (major, minor, patch, label, number) = match.destructured
+    require(minor.toInt() < 100 && patch.toInt() < 100 && (number.toIntOrNull() ?: 0) < 100) { "VERSION '$name' overflows a version code slot" }
+    require(build in 0..99) { "RETROCAM_BUILD $build overflows a version code slot" }
+    val stage = when (label) { "alpha" -> 0; "beta" -> 1; else -> 2 }
+    val tail = if (label.isEmpty()) build else number.toInt()
+    return major.toInt() * 10_000_000 + minor.toInt() * 100_000 + patch.toInt() * 1_000 + stage * 100 + tail
 }
 
 android {
@@ -19,8 +40,8 @@ android {
         applicationId = "com.aiyu.retrocam"
         minSdk = 29 // scoped storage: MediaStore insert without WRITE_EXTERNAL_STORAGE
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionCodeOf(appVersionName)
+        versionName = appVersionName
     }
 
     flavorDimensions += "environment"
@@ -38,12 +59,12 @@ android {
     }
 
     signingConfigs {
-        keystoreProps.getProperty("storeFile")?.let { path ->
+        signingValue("ANDROID_KEYSTORE_FILE", "storeFile")?.let { path ->
             create("release") {
                 storeFile = rootProject.file(path)
-                storePassword = keystoreProps.getProperty("storePassword")
-                keyAlias = keystoreProps.getProperty("keyAlias")
-                keyPassword = keystoreProps.getProperty("keyPassword")
+                storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("ANDROID_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("ANDROID_KEY_PASSWORD", "keyPassword")
             }
         }
     }

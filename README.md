@@ -19,6 +19,9 @@
 
 ---
 
+> [!WARNING]
+> RetroCam is in an early phase of development. Expect bugs and UI glitches, and some things may change or break between versions. Bug reports are welcome.
+
 RetroCam captures at the sensor's maximum resolution, runs the photo through a film or early-digital look on the GPU, and saves a JPEG at quality 100 with the original EXIF. The viewfinder shows the same look live, so what you see is what you get.
 
 **No ads, no paywall, no account.** Photos never leave the phone. The app works fully offline; the only network use is the optional update check against this repository's GitHub releases.
@@ -37,10 +40,14 @@ RetroCam captures at the sensor's maximum resolution, runs the photo through a f
 
 ## Screenshots
 
-| Camera | Settings | Updates | About |
-|:---:|:---:|:---:|:---:|
-| <img src="screenshots/camera.jpg" width="200" alt="Camera screen" /> | <img src="screenshots/settings.jpg" width="200" alt="Settings screen" /> | <img src="screenshots/updates.jpg" width="200" alt="Updates screen" /> | <img src="screenshots/about.jpg" width="200" alt="About screen" /> |
-| Viewfinder, look picker, shutter | Location tagging, haptics, tips, permissions | Check, download and install from GitHub releases | Version, privacy, developer and source |
+<table>
+<tr>
+<td align="center" valign="top" width="25%"><img src="screenshots/camera.jpg" width="220" alt="Camera screen" /><br><b>Camera</b><br><sub>Viewfinder, look picker, shutter</sub></td>
+<td align="center" valign="top" width="25%"><img src="screenshots/settings.jpg" width="220" alt="Settings screen" /><br><b>Settings</b><br><sub>Location, haptics, tips, permissions</sub></td>
+<td align="center" valign="top" width="25%"><img src="screenshots/updates.jpg" width="220" alt="Updates screen" /><br><b>Updates</b><br><sub>Check, download, install</sub></td>
+<td align="center" valign="top" width="25%"><img src="screenshots/about.jpg" width="220" alt="About screen" /><br><b>About</b><br><sub>Version, privacy, developer</sub></td>
+</tr>
+</table>
 
 The camera shot is a real screenshot with the viewfinder and last-photo thumbnail replaced by the Tokyo '96 test-scene render, so no personal surroundings are published.
 
