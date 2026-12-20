@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/aiyu-ayaan/retro-cam/releases/download/v0.1.1-alpha.1/RetroCam.apk"><img src="https://img.shields.io/badge/Download%20APK-v0.1.1--alpha.1-F2B84B?style=for-the-badge&logo=android&logoColor=2B1A12&labelColor=2B1A12" alt="Download RetroCam APK" /></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white" alt="Android 10+" />
   <img src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.4" />
   <img src="https://img.shields.io/badge/Compose-Material%203%20Expressive-4285F4?logo=jetpackcompose&logoColor=white" alt="Material 3 Expressive" />
