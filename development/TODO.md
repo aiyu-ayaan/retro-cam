@@ -14,9 +14,9 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 
 ## Phase 1 — Project setup (`apps/android`)
 - [x] Wrapper (Gradle 9.7.1), launcher icon, `core/.../film/FilmStock.kt`
-- [ ] `settings.gradle.kts`, root and module `build.gradle.kts`, `libs.versions.toml` (versions in [05](docs/05-architecture.md))
-- [ ] `app` manifest (CAMERA, `largeHeap`, GLES 3), dev/prod flavors
-- [ ] `./gradlew :app:assembleDevDebug` builds
+- [x] `settings.gradle.kts`, root and module `build.gradle.kts`, `libs.versions.toml` (versions in [05](docs/05-architecture.md))
+- [x] `app` manifest (CAMERA, `largeHeap`, GLES 3), dev/prod flavors
+- [x] `./gradlew :app:assembleDevDebug` builds
 
 ## Phase 2 — Film pipeline (`core/gl`)
 - [ ] `Shaders`: bright, blur, final (OES + 2D variants)
