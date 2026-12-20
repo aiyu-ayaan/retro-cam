@@ -1,12 +1,36 @@
 package com.aiyu.retrocam
 
 import android.content.Context
+import androidx.camera.core.ImageCapture
+import com.aiyu.retrocam.core.camera.Aspect
 
-/** Tiny app flags. shortcut: SharedPreferences for one boolean; move to DataStore with the settings backlog item. */
+/** App flags and camera settings. shortcut: SharedPreferences; move to DataStore with the settings backlog item. */
 object Prefs {
     private fun prefs(context: Context) = context.getSharedPreferences("retrocam", Context.MODE_PRIVATE)
     fun onboarded(context: Context) = prefs(context).getBoolean("onboarded", false)
     fun setOnboarded(context: Context) = prefs(context).edit().putBoolean("onboarded", true).apply()
     fun tipsSeen(context: Context) = prefs(context).getBoolean("tips_seen", false)
     fun setTipsSeen(context: Context) = prefs(context).edit().putBoolean("tips_seen", true).apply()
+
+    data class Settings(
+        val camera: String?, val flash: Int, val date: Boolean, val aspect: Aspect,
+        val frame: Boolean, val timer: Int, val grid: Boolean,
+    )
+
+    fun settings(context: Context) = prefs(context).run {
+        Settings(
+            camera = getString("camera", null),
+            flash = getInt("flash", ImageCapture.FLASH_MODE_OFF),
+            date = getBoolean("date", false),
+            aspect = runCatching { Aspect.valueOf(getString("aspect", null)!!) }.getOrDefault(Aspect.THREE_FOUR),
+            frame = getBoolean("frame", false),
+            timer = getInt("timer", 0),
+            grid = getBoolean("grid", false),
+        )
+    }
+
+    fun saveSettings(context: Context, s: Settings) = prefs(context).edit()
+        .putString("camera", s.camera).putInt("flash", s.flash).putBoolean("date", s.date).putString("aspect", s.aspect.name)
+        .putBoolean("frame", s.frame).putInt("timer", s.timer).putBoolean("grid", s.grid)
+        .apply()
 }

@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -123,7 +124,6 @@ import androidx.compose.ui.geometry.Offset as GOffset
 import com.aiyu.retrocam.core.camera.DateStamp
 import com.aiyu.retrocam.core.camera.FaceBox
 import com.aiyu.retrocam.filter.Filter
-import com.aiyu.retrocam.ui.components.ModeStrip
 import com.aiyu.retrocam.ui.components.Shutter
 import com.aiyu.retrocam.ui.motion.rememberReducedMotion
 import com.aiyu.retrocam.ui.motion.sharedBoundsOrSelf
@@ -146,11 +146,13 @@ fun CameraScreen(filters: List<Filter>) {
     val snackbar = remember { SnackbarHostState() }
     val reduced = rememberReducedMotion()
 
-    var index by rememberSaveable { mutableIntStateOf(0) }
+    // Settings survive restarts (Prefs); the date stamp is off until the user turns it on.
+    val saved = remember { Prefs.settings(context) }
+    var index by rememberSaveable { mutableIntStateOf(filters.indexOfFirst { it.stock.id == saved.camera }.coerceAtLeast(0)) }
     val filter = filters[index]
     var front by rememberSaveable { mutableStateOf(false) }
-    var flash by rememberSaveable { mutableIntStateOf(ImageCapture.FLASH_MODE_OFF) }
-    var dateOn by rememberSaveable(filter.stock.id) { mutableStateOf(filter.stock.dateStamp) } // each camera sets its default
+    var flash by rememberSaveable { mutableIntStateOf(saved.flash) }
+    var dateOn by rememberSaveable { mutableStateOf(saved.date) }
     var picker by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var lastUri by remember { mutableStateOf<Uri?>(null) }
@@ -160,10 +162,13 @@ fun CameraScreen(filters: List<Filter>) {
     var zoomRange by remember { mutableStateOf(1f..1f) }
     var zoom by rememberSaveable(front) { mutableFloatStateOf(1f) }
     var tap by remember { mutableStateOf<Offset?>(null) }
-    var aspect by rememberSaveable { mutableStateOf(Aspect.THREE_FOUR) }
-    var frame by rememberSaveable { mutableStateOf(false) }
-    var timer by rememberSaveable { mutableIntStateOf(0) } // seconds: 0, 3, 10
-    var grid by rememberSaveable { mutableStateOf(false) }
+    var aspect by rememberSaveable { mutableStateOf(saved.aspect) }
+    var frame by rememberSaveable { mutableStateOf(saved.frame) }
+    var timer by rememberSaveable { mutableIntStateOf(saved.timer) } // seconds: 0, 3, 10
+    var grid by rememberSaveable { mutableStateOf(saved.grid) }
+    LaunchedEffect(index, flash, dateOn, aspect, frame, timer, grid) {
+        Prefs.saveSettings(context, Prefs.Settings(filters[index].stock.id, flash, dateOn, aspect, frame, timer, grid))
+    }
     var more by rememberSaveable { mutableStateOf(false) }
     var tips by rememberSaveable { mutableStateOf(!Prefs.tipsSeen(context)) }
     var countdown by remember { mutableIntStateOf(0) }
@@ -266,15 +271,29 @@ fun CameraScreen(filters: List<Filter>) {
                 )
             }
             Row(
-                Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().height(96.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Spacer(Modifier.size(48.dp))
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    if (zoomStops.size > 1) ZoomStops(zoomStops, zoom, onPick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); zoom = it })
+                // One slot: zoom stops, or the camera row while the stack button is on (like a phone's filter row).
+                AnimatedContent(
+                    picker, Modifier.weight(1f),
+                    transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.96f)) togetherWith fadeOut() },
+                    label = "slot",
+                ) { open ->
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        if (open) CameraRow(filters, index, onPick = ::pick)
+                        else if (zoomStops.size > 1) ZoomStops(zoomStops, zoom, onPick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); zoom = it })
+                    }
                 }
-                IconButton({ picker = true }) {
-                    Icon(Icons.Rounded.AutoAwesomeMotion, stringResource(R.string.choose_camera), tint = MaterialTheme.colorScheme.primary)
+                IconToggleButton(
+                    picker, { picker = it },
+                    Modifier.background(if (picker) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape),
+                ) {
+                    Icon(
+                        Icons.Rounded.AutoAwesomeMotion, stringResource(R.string.choose_camera),
+                        tint = if (picker) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
             Row(
@@ -288,11 +307,7 @@ fun CameraScreen(filters: List<Filter>) {
                 Shutter(::shoot, busy, stringResource(R.string.shutter))
                 FlipButton(hasFront, onFlip = { front = !front })
             }
-            ModeStrip(
-                filters.map { it.stock.name }, index, onSelect = ::pick,
-                onTick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) },
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
+            Spacer(Modifier.height(24.dp))
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 180.dp))
         print?.let { p -> PrintReveal(p, printHome, onDone = { thumb = p; print = null }) }
@@ -330,7 +345,6 @@ fun CameraScreen(filters: List<Filter>) {
         }
     }
 
-    if (picker) CameraPicker(filters, index, onPick = { pick(it); picker = false }, onDismiss = { picker = false })
 }
 
 /** The live picture and everything drawn on it. */
@@ -530,4 +544,48 @@ private fun nextFlash(mode: Int) = when (mode) {
 private fun zoomLabel(zoom: Float): String {
     val r = Math.round(zoom * 10) / 10f
     return if (r % 1f == 0f) "${r.toInt()}×" else "%.1f×".format(r)
+}
+
+/** The cameras as round chips (swatch as lens glass) with names; the current one ringed in amber, kept in view. */
+@Composable
+private fun CameraRow(filters: List<Filter>, index: Int, onPick: (Int) -> Unit) {
+    val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (index - 2).coerceAtLeast(0))
+    LaunchedEffect(index) { state.animateScrollToItem((index - 2).coerceAtLeast(0)) }
+    androidx.compose.foundation.lazy.LazyRow(
+        state = state,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(filters.size) { i ->
+            val stock = filters[i].stock
+            val on = i == index
+            androidx.compose.foundation.layout.Column(
+                Modifier
+                    .width(76.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.RadioButton) { onPick(i) }
+                    .semantics { selected = on }
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.size(48.dp)
+                        .border(2.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
+                        .padding(4.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(stock.swatch.first), Color(stock.swatch.second))),
+                            CircleShape,
+                        ),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stock.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
 }

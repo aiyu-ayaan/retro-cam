@@ -70,10 +70,13 @@ The earlier digicam skin (brushed metal, rubber keys) is gone.
   rises as a print (`PrintReveal`), develops out of white and grey into colour, rests, then shrinks into the gallery
   thumbnail (skipped under reduced motion; tap to file it at once). Capture crops the 4:3 sensor image centrally
   (`core/camera/PhotoShape`), stamps the date on the picture, then adds the border (`InstantFrame`).
-- One camera picker only: the stack icon right of the zoom stops (zoom moved off the picture, below it). Swiping
+- One camera picker only, as on the user's phone: the stack button right of the zoom stops swaps the zoom stops for a
+  row of round camera chips (swatch as lens glass, amber ring on the current one). No name strip, no sheet. Swiping
   sideways on the picture changes camera (one gesture handler: tap focuses, pinch zooms, swipe switches); each
   change shows the camera's name, a one-line badge and page dots over the picture (`CameraName`).
 - The more panel and tips animate in and out.
+- Settings persist (`Prefs.settings`): camera, flash, date stamp, aspect, frame, timer, grid. The date stamp is off
+  by default and no longer switches on with a camera; `FilmStock.dateStamp` is unused by the UI.
 - First-run tips (`Tips`): four cards (swipe cameras, zoom, tap to focus, the six dots), reopened from the panel.
 - Landing lists what the app does: cameras, frames and shapes, the camera underneath.
 - Face detection: the sensor's own detector with face-priority 3A where offered (`core/camera/FaceMap`, tested).

@@ -35,7 +35,7 @@
     <string name="more_date">Date</string>
     <string name="more_tips">Tips</string>
     <string name="tip_cameras_title">Swipe to change camera</string>
-    <string name="tip_cameras_body">Each name is a camera with its own film, lens and flaws. Swipe the strip or tap a name.</string>
+    <string name="tip_cameras_body">Each camera has its own film, lens and flaws. Swipe the picture sideways, or tap the stack button for all of them.</string>
     <string name="tip_zoom_title">Zoom and lenses</string>
     <string name="tip_zoom_body">Tap .6, 1, 2 or 5 on the picture to switch lens, or pinch to zoom smoothly.</string>
     <string name="tip_focus_title">Tap to focus</string>
