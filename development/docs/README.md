@@ -12,6 +12,7 @@ only to learn which effect modules a look like this needs. Its code, shaders, LU
 | [04-capture-quality.md](04-capture-quality.md) | How to get the maximum image quality out of CameraX |
 | [05-architecture.md](05-architecture.md) | Modules, GL pipeline, threading, coordinate maths |
 | [06-ui-design.md](06-ui-design.md) | Material 3 Expressive UI spec |
+| [07-release-signing.md](07-release-signing.md) | Release keystore alias and `keystore.properties` setup |
 | [../TODO.md](../TODO.md) | Phased task list |
 
 ## Status (2026-12-20)

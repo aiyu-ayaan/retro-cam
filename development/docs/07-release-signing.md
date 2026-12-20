@@ -17,5 +17,12 @@ keytool -genkeypair -keystore ~/Keys/aiyu-soft-android-keys.jsk -storetype PKCS1
 
 Verify: `keytool -list -v -keystore ~/Keys/aiyu-soft-android-keys.jsk -alias retrocam`.
 
-Not done yet: a `release` signing config in `apps/android/app/build.gradle.kts` reading a git-ignored
-`keystore.properties` (storeFile, storePassword, keyAlias=retrocam, keyPassword).
+`apps/android/app/build.gradle.kts` defines a `release` signing config reading a git-ignored
+`apps/android/keystore.properties`:
+
+```properties
+storeFile=/path/to/aiyu-soft-android-keys.jsk
+storePassword=...
+keyAlias=retrocam
+keyPassword=...
+```
