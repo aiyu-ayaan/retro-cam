@@ -34,8 +34,9 @@ Docs: [docs/README.md](docs/README.md). Implementation is on hold until the docs
 - [ ] `DateStamp` drawing + format tests
 
 ## Phase 4 — UI (`ui-shared`, `app`)
-- [ ] `RetroCamTheme` (MaterialExpressiveTheme, warm dark scheme, contrast checked)
-- [ ] Permission screen
+- [x] `RetroCamTheme` (MaterialExpressiveTheme, warm dark scheme, contrast checked)
+- [x] Shared-transition plumbing (`ui-shared/motion`), `FilmLens` hero, landing screen (first launch)
+- [x] Permission screen (rationale, "Open settings" after a permanent refusal, resume re-check)
 - [ ] Camera screen: viewfinder, floating toolbar, morphing film picker, shutter + LoadingIndicator, thumbnail, flip
 - [ ] Strength sheet, flash modes, date toggle, volume-key shutter, haptics, reduced motion
 - [ ] Accessibility pass ([06](docs/06-ui-design.md) checklist)

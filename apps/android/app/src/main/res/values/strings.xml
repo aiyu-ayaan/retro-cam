@@ -1,0 +1,15 @@
+<resources>
+    <string name="brand">RetroCam</string>
+    <string name="lens_description">RetroCam lens</string>
+    <string name="landing_title">Shoot the past, at full resolution.</string>
+    <string name="landing_body">Film and early-digital looks, live in the viewfinder and baked into every full-size photo.</string>
+    <string name="landing_start">Get started</string>
+    <string name="permission_title">Let RetroCam use the camera</string>
+    <string name="permission_body">The viewfinder shows the live picture through the look you pick.</string>
+    <string name="permission_point_local">Photos stay on this phone. No account, no uploads.</string>
+    <string name="permission_point_saved">Saved full-size to Pictures/RetroCam.</string>
+    <string name="permission_allow">Allow camera</string>
+    <string name="permission_settings">Open settings</string>
+    <string name="permission_denied">Camera access is off. Turn it on in Settings, under Permissions.</string>
+    <string name="camera_placeholder">The live film preview arrives with the camera pipeline.</string>
+</resources>

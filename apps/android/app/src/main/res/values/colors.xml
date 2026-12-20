@@ -1,3 +1,5 @@
 <resources>
     <color name="ic_launcher_background">#2B1A12</color>
+    <!-- Matches the theme's surface so the window never flashes another colour before Compose draws. -->
+    <color name="canvas">#1A120E</color>
 </resources>

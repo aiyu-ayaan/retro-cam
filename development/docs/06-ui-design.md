@@ -14,6 +14,24 @@ Stack: Jetpack Compose, `MaterialExpressiveTheme` with `MotionScheme.expressive(
 - Shapes: viewfinder `extraLargeIncreased` (32 dp) corners; film chips use `MaterialShapes` (see below).
 - Colour tokens only come from `MaterialTheme.colorScheme`. The only raw colours are the film swatches (content).
 
+## Onboarding and navigation
+
+Routes (`app/RetroCamNavHost.kt`, typed): `Landing` (first launch only, flag in `Prefs`) → `Permission`
+(skipped when CAMERA is already granted) → `Camera`, which clears the back stack so Back leaves the app.
+
+- **Hero**: `FilmLens` (`ui-shared/components`), a ring filled with every installed look's swatches, turning and
+  morphing `Cookie9Sided → Sunny → Cookie12Sided → Flower`. Static under reduced motion.
+- **Shared transitions**: one `SharedTransitionLayout` around the `NavHost`. The lens is a `sharedBounds`
+  container transform (key `lens`): large on Landing, 132 dp on Permission, and on Camera it grows into the
+  3:4 viewfinder. The wordmark is a `sharedElement` (key `brand`). Pages move on a shared X axis
+  (forward from the end, back from the start); the camera page only fades so the viewfinder carries the motion.
+  Helpers: `sharedBoundsOrSelf` / `sharedElementOrSelf` / `NavScreen` in `ui-shared/motion/Motion.kt`; they are
+  no-ops in previews and jump instead of spring under reduced motion.
+- **Permission**: rationale + two reassurance points, filled "Allow camera". A refusal without rationale means
+  "don't ask again": the button becomes "Open settings" and a polite live-region note explains. On resume with
+  access granted it goes straight to the camera.
+- `OnboardingPage` scrolls the content and pins the action at the bottom (thumb reach, large text).
+
 ## Screen layout (portrait, compact width)
 
 ```
