@@ -40,6 +40,7 @@ sealed interface Route {
     @Serializable data object Gallery : Route
     @Serializable data object Settings : Route
     @Serializable data object Updates : Route
+    @Serializable data object About : Route
     @Serializable data class Viewer(val photoId: Long) : Route
     @Serializable data class Editor(val uri: String) : Route
 }
@@ -145,11 +146,20 @@ fun RetroCamNavHost(start: Route) {
                         com.aiyu.retrocam.settings.SettingsScreen(
                             onBack = { nav.popBackStack() },
                             onOpenUpdates = { nav.navigate(Route.Updates) },
+                            onOpenAbout = { nav.navigate(Route.About) },
                         )
                     }
                 }
                 composable<Route.Updates> {
                     NavScreen(this) { com.aiyu.retrocam.update.UpdateScreen(onBack = { nav.popBackStack() }) }
+                }
+                composable<Route.About> {
+                    NavScreen(this) {
+                        com.aiyu.retrocam.about.AboutScreen(
+                            onBack = { nav.popBackStack() },
+                            onOpenUpdates = { nav.navigate(Route.Updates) },
+                        )
+                    }
                 }
                 composable<Route.Print> {
                     NavScreen(this) { com.aiyu.retrocam.camera.PrintScreen(onBack = { nav.popBackStack() }) }
