@@ -17,6 +17,11 @@
   <img src="https://img.shields.io/badge/data-on--device%20only-0f766e" alt="On-device only" />
 </p>
 
+<p align="center">
+  <img src="screenshots/launch.gif" width="320" alt="RetroCam launch video" /><br>
+  <a href="intro.mp4">Watch the full 2K intro video</a>
+</p>
+
 ---
 
 > [!WARNING]
