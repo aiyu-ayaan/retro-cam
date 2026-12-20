@@ -30,17 +30,22 @@ object PhotoSaver {
         val temp = File.createTempFile("capture", ".jpg", context.cacheDir)
         try {
             temp.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 100, it)) { "JPEG encode failed" } }
-            copyExif(sourceJpeg, temp)
+            copyExif(sourceJpeg, temp, takenAt)
             return insert(context, temp, takenAt)
         } finally {
             temp.delete()
         }
     }
 
-    private fun copyExif(sourceJpeg: ByteArray, target: File) {
+    private fun copyExif(sourceJpeg: ByteArray, target: File, takenAt: Date) {
         val src = ExifInterface(ByteArrayInputStream(sourceJpeg))
         val dst = ExifInterface(target)
-        COPIED_TAGS.forEach { tag -> src.getAttribute(tag)?.let { dst.setAttribute(tag, it) } }
+        // Blank tags are skipped: a blank OffsetTimeOriginal made MediaStore store datetaken = -1, which put every
+        // photo at 1970 in WhatsApp and other pickers that sort by date taken.
+        COPIED_TAGS.forEach { tag -> src.getAttribute(tag)?.takeIf { it.isNotBlank() }?.let { dst.setAttribute(tag, it) } }
+        val offset = SimpleDateFormat("XXX", Locale.US).format(takenAt)
+        listOf(ExifInterface.TAG_OFFSET_TIME, ExifInterface.TAG_OFFSET_TIME_ORIGINAL, ExifInterface.TAG_OFFSET_TIME_DIGITIZED)
+            .forEach { tag -> if (dst.getAttribute(tag).isNullOrBlank()) dst.setAttribute(tag, offset) }
         dst.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString()) // pixels are upright
         dst.setAttribute(ExifInterface.TAG_SOFTWARE, "RetroCam")
         dst.saveAttributes()
@@ -60,7 +65,10 @@ object PhotoSaver {
             ?: throw IllegalStateException("MediaStore refused the new photo")
         try {
             resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
-            resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            resolver.update(uri, ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+                put(MediaStore.Images.Media.DATE_TAKEN, takenAt.time)
+            }, null, null)
             return uri
         } catch (e: Exception) {
             resolver.delete(uri, null, null) // no half-written file left in the gallery

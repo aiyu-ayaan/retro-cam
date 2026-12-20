@@ -75,6 +75,13 @@ The earlier digicam skin (brushed metal, rubber keys) is gone.
   sideways on the picture changes camera (one gesture handler: tap focuses, pinch zooms, swipe switches); each
   change shows the camera's name, a one-line badge and page dots over the picture (`CameraName`).
 - The more panel and tips animate in and out.
+- Rotation: the activity stays portrait; an OrientationEventListener turns the icons (short way round) and sets
+  ImageCapture.targetRotation, so a landscape shot is saved landscape and its crop, frame and stamps follow (3:4
+  becomes 4:3). The chosen zoom is reapplied whenever the camera reopens (pause/resume used to reset it to 1x).
+- Watermark (`Watermark`, `Finish`): the RetroCam mark always, plus optional date and up to 24 characters of the
+  user's text. With the frame it is dark ink on the bottom border; without it, small white type bottom-left.
+- Print screen (more panel, Watermark): a drawn sample scene run through the same `Finish.apply` as a capture, with
+  portrait/landscape, aspect, frame, date stamp and watermark controls. Settings save as they change.
 - Settings persist (`Prefs.settings`): camera, flash, date stamp, aspect, frame, timer, grid. The date stamp is off
   by default and no longer switches on with a camera; `FilmStock.dateStamp` is unused by the UI.
 - First-run tips (`Tips`): four cards (swipe cameras, zoom, tap to focus, the six dots), reopened from the panel.

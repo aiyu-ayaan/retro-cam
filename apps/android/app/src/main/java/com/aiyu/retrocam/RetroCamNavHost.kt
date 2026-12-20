@@ -29,6 +29,7 @@ sealed interface Route {
     @Serializable data object Landing : Route
     @Serializable data object Permission : Route
     @Serializable data object Camera : Route
+    @Serializable data object Print : Route
 }
 
 /** Shared-element keys. The lens flies Landing -> Permission -> Camera, where it grows into the viewfinder. */
@@ -77,7 +78,10 @@ fun RetroCamNavHost(start: Route) {
                 }
                 // Container transform into the viewfinder: the screen itself only fades.
                 composable<Route.Camera>(enterTransition = { fadeIn(effects) }) {
-                    NavScreen(this) { CameraScreen(filters) }
+                    NavScreen(this) { CameraScreen(filters, onOpenPrint = { nav.navigate(Route.Print) }) }
+                }
+                composable<Route.Print> {
+                    NavScreen(this) { com.aiyu.retrocam.camera.PrintScreen(onBack = { nav.popBackStack() }) }
                 }
             }
         }

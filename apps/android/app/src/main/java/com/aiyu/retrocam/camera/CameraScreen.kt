@@ -39,6 +39,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cameraswitch
+import androidx.compose.material.icons.rounded.Approval
+import android.view.OrientationEventListener
+import android.view.Surface
 import androidx.compose.material.icons.rounded.AutoAwesomeMotion
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -138,7 +141,7 @@ import java.time.LocalDate
  * strip of cameras (each look is a camera), then gallery, shutter and lens flip.
  */
 @Composable
-fun CameraScreen(filters: List<Filter>) {
+fun CameraScreen(filters: List<Filter>, onOpenPrint: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val haptics = LocalHapticFeedback.current
@@ -167,8 +170,14 @@ fun CameraScreen(filters: List<Filter>) {
     var timer by rememberSaveable { mutableIntStateOf(saved.timer) } // seconds: 0, 3, 10
     var grid by rememberSaveable { mutableStateOf(saved.grid) }
     LaunchedEffect(index, flash, dateOn, aspect, frame, timer, grid) {
-        Prefs.saveSettings(context, Prefs.Settings(filters[index].stock.id, flash, dateOn, aspect, frame, timer, grid))
+        // Watermark fields are edited on the print screen; keep what is stored.
+        Prefs.saveSettings(context, Prefs.settings(context).copy(
+            camera = filters[index].stock.id, flash = flash, date = dateOn, aspect = aspect, frame = frame, timer = timer, grid = grid,
+        ))
     }
+    // How the phone is held: captures come out upright, and the icons turn to stay readable.
+    val rotation = rememberDeviceRotation()
+    val iconAngle by animateFloatAsState(if (rotation == 270) -90f else rotation.toFloat() /* short way round */, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "icons")
     var more by rememberSaveable { mutableStateOf(false) }
     var tips by rememberSaveable { mutableStateOf(!Prefs.tipsSeen(context)) }
     var countdown by remember { mutableIntStateOf(0) }
@@ -198,6 +207,7 @@ fun CameraScreen(filters: List<Filter>) {
     }
     LaunchedEffect(filter) { controller.filter = filter }
     LaunchedEffect(flash) { controller.flashMode = flash }
+    LaunchedEffect(rotation) { controller.targetRotation = surfaceRotation(rotation) }
     LaunchedEffect(zoom) { controller.setZoom(zoom) }
     LaunchedEffect(tap) { if (tap != null) { delay(1500); tap = null } }
 
@@ -212,7 +222,7 @@ fun CameraScreen(filters: List<Filter>) {
             countdown = 0
             if (!reduced) launch { flashOverlay.snapTo(0.85f); flashOverlay.animateTo(0f, tween(150)) }
             try {
-                val uri = controller.capture(dateOn, aspect, frame)
+                val uri = controller.capture(dateOn, aspect, frame, Prefs.settings(context).watermarkSpec)
                 lastUri = uri
                 val big = withContext(Dispatchers.IO) { runCatching { context.contentResolver.loadThumbnail(uri, Size(1080, 1080), null) }.getOrNull() }
                 if (reduced || big == null) thumb = big else print = big
@@ -232,6 +242,7 @@ fun CameraScreen(filters: List<Filter>) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             TopControls(
+                iconAngle = iconAngle,
                 flash = flash, flashEnabled = !front, onFlash = { flash = nextFlash(flash) },
                 dateOn = dateOn, onDate = { dateOn = !dateOn },
                 moreOpen = more, onMore = { more = !more },
@@ -283,7 +294,7 @@ fun CameraScreen(filters: List<Filter>) {
                 ) { open ->
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         if (open) CameraRow(filters, index, onPick = ::pick)
-                        else if (zoomStops.size > 1) ZoomStops(zoomStops, zoom, onPick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); zoom = it })
+                        else if (zoomStops.size > 1) ZoomStops(zoomStops, zoom, iconAngle, onPick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); zoom = it })
                     }
                 }
                 IconToggleButton(
@@ -301,11 +312,11 @@ fun CameraScreen(filters: List<Filter>) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LastPhoto(thumb, enabled = lastUri != null, modifier = Modifier.sharedHome(printHome)) {
+                LastPhoto(thumb, enabled = lastUri != null, modifier = Modifier.sharedHome(printHome).rotate(iconAngle)) {
                     lastUri?.let { context.startActivity(Intent(Intent.ACTION_VIEW, it).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
                 }
                 Shutter(::shoot, busy, stringResource(R.string.shutter))
-                FlipButton(hasFront, onFlip = { front = !front })
+                FlipButton(hasFront, onFlip = { front = !front }, Modifier.rotate(iconAngle))
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -327,6 +338,7 @@ fun CameraScreen(filters: List<Filter>) {
                     },
                     MoreItem(Icons.Rounded.Grid3x3, stringResource(R.string.more_grid), null, grid) { grid = !grid },
                     MoreItem(Icons.Rounded.CalendarToday, stringResource(R.string.more_date), null, dateOn) { dateOn = !dateOn },
+                    MoreItem(Icons.Rounded.Approval, stringResource(R.string.more_watermark), null, saved.watermark) { more = false; onOpenPrint() },
                     MoreItem(Icons.Rounded.Lightbulb, stringResource(R.string.more_tips), null, false) { more = false; tips = true },
                 ),
                 onDismiss = { more = false },
@@ -425,6 +437,7 @@ private fun ThirdsGrid() {
 
 @Composable
 private fun TopControls(
+    iconAngle: Float,
     flash: Int, flashEnabled: Boolean, onFlash: () -> Unit, dateOn: Boolean, onDate: () -> Unit,
     moreOpen: Boolean, onMore: () -> Unit,
 ) {
@@ -435,10 +448,10 @@ private fun TopControls(
             val (icon, label) = flashIcon(flash)
             // shortcut: no flash on the front camera until the screen flash lands (Phase 3 TODO).
             IconButton(onFlash, enabled = flashEnabled) {
-                Icon(icon, stringResource(label), tint = if (flash == ImageCapture.FLASH_MODE_ON) colors.primary else colors.onSurface)
+                Icon(icon, stringResource(label), Modifier.rotate(iconAngle), tint = if (flash == ImageCapture.FLASH_MODE_ON) colors.primary else colors.onSurface)
             }
             IconToggleButton(dateOn, { onDate() }) {
-                Icon(Icons.Rounded.CalendarToday, stringResource(R.string.date_stamp), tint = if (dateOn) colors.primary else colors.onSurface)
+                Icon(Icons.Rounded.CalendarToday, stringResource(R.string.date_stamp), Modifier.rotate(iconAngle), tint = if (dateOn) colors.primary else colors.onSurface)
             }
         }
         Spacer(Modifier.weight(1f))
@@ -447,14 +460,14 @@ private fun TopControls(
             moreOpen, { onMore() },
             Modifier.background(if (moreOpen) colors.onSurface else colors.surfaceContainerHigh, CircleShape),
         ) {
-            Icon(Icons.Rounded.DragIndicator, stringResource(R.string.more), Modifier.rotate(90f), tint = if (moreOpen) colors.surface else colors.onSurface)
+            Icon(Icons.Rounded.DragIndicator, stringResource(R.string.more), Modifier.rotate(90f + iconAngle), tint = if (moreOpen) colors.surface else colors.onSurface)
         }
     }
 }
 
 /** Zoom stops on the picture: a dark capsule of small circles; the active one shows the exact ratio. */
 @Composable
-private fun ZoomStops(stops: List<Float>, zoom: Float, onPick: (Float) -> Unit, modifier: Modifier = Modifier) {
+private fun ZoomStops(stops: List<Float>, zoom: Float, angle: Float, onPick: (Float) -> Unit, modifier: Modifier = Modifier) {
     // The active stop is the highest one at or below the current zoom (pinching between stops keeps it lit).
     val active = stops.lastOrNull { it <= zoom + 0.01f } ?: stops.first()
     Row(
@@ -467,7 +480,7 @@ private fun ZoomStops(stops: List<Float>, zoom: Float, onPick: (Float) -> Unit, 
             val size by animateFloatAsState(if (on) 40f else 32f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "stop")
             Box(Modifier.size(48.dp).clickable(role = Role.RadioButton) { onPick(stop) }.semantics { selected = on }, contentAlignment = Alignment.Center) {
                 Box(
-                    Modifier.size(size.dp).background(if (on) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent, CircleShape),
+                    Modifier.size(size.dp).rotate(angle).background(if (on) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -521,10 +534,10 @@ private fun LastPhoto(thumb: Bitmap?, enabled: Boolean, modifier: Modifier = Mod
 }
 
 @Composable
-private fun FlipButton(enabled: Boolean, onFlip: () -> Unit) {
+private fun FlipButton(enabled: Boolean, onFlip: () -> Unit, modifier: Modifier = Modifier) {
     var turns by remember { mutableIntStateOf(0) }
     val angle by animateFloatAsState(turns * 180f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "flip")
-    FilledTonalIconButton({ turns++; onFlip() }, enabled = enabled, modifier = Modifier.size(52.dp)) {
+    FilledTonalIconButton({ turns++; onFlip() }, enabled = enabled, modifier = modifier.size(52.dp)) {
         Icon(Icons.Rounded.Cameraswitch, stringResource(R.string.flip_camera), Modifier.rotate(angle))
     }
 }
@@ -588,4 +601,38 @@ private fun CameraRow(filters: List<Filter>, index: Int, onPick: (Int) -> Unit) 
             }
         }
     }
+}
+
+/**
+ * Device rotation in degrees the UI should turn (0, 90, 180, 270), from the accelerometer; the activity itself stays
+ * portrait like a camera app. 45 degree bands with the usual camera mapping.
+ */
+@Composable
+private fun rememberDeviceRotation(): Int {
+    val context = LocalContext.current
+    var rotation by remember { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val listener = object : OrientationEventListener(context) {
+            override fun onOrientationChanged(o: Int) {
+                if (o == ORIENTATION_UNKNOWN) return
+                rotation = when (o) {
+                    in 45 until 135 -> 270 // turned clockwise: top of the phone to the right, icons turn left
+                    in 135 until 225 -> 180
+                    in 225 until 315 -> 90
+                    else -> 0
+                }
+            }
+        }
+        listener.enable()
+        onDispose { listener.disable() }
+    }
+    return rotation
+}
+
+/** UI turn to the capture's target rotation: a phone turned to the left (icons +90) is Surface.ROTATION_90. */
+private fun surfaceRotation(deg: Int) = when (deg) {
+    90 -> Surface.ROTATION_90
+    180 -> Surface.ROTATION_180
+    270 -> Surface.ROTATION_270
+    else -> Surface.ROTATION_0
 }

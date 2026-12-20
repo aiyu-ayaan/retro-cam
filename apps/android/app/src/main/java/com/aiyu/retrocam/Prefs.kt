@@ -3,6 +3,7 @@ package com.aiyu.retrocam
 import android.content.Context
 import androidx.camera.core.ImageCapture
 import com.aiyu.retrocam.core.camera.Aspect
+import com.aiyu.retrocam.core.camera.WatermarkSpec
 
 /** App flags and camera settings. shortcut: SharedPreferences; move to DataStore with the settings backlog item. */
 object Prefs {
@@ -15,7 +16,10 @@ object Prefs {
     data class Settings(
         val camera: String?, val flash: Int, val date: Boolean, val aspect: Aspect,
         val frame: Boolean, val timer: Int, val grid: Boolean,
-    )
+        val watermark: Boolean = false, val wmDate: Boolean = false, val wmText: String = "",
+    ) {
+        val watermarkSpec get() = if (watermark) WatermarkSpec(wmDate, wmText) else null
+    }
 
     fun settings(context: Context) = prefs(context).run {
         Settings(
@@ -26,11 +30,15 @@ object Prefs {
             frame = getBoolean("frame", false),
             timer = getInt("timer", 0),
             grid = getBoolean("grid", false),
+            watermark = getBoolean("watermark", false),
+            wmDate = getBoolean("wm_date", false),
+            wmText = getString("wm_text", "") ?: "",
         )
     }
 
     fun saveSettings(context: Context, s: Settings) = prefs(context).edit()
         .putString("camera", s.camera).putInt("flash", s.flash).putBoolean("date", s.date).putString("aspect", s.aspect.name)
         .putBoolean("frame", s.frame).putInt("timer", s.timer).putBoolean("grid", s.grid)
+        .putBoolean("watermark", s.watermark).putBoolean("wm_date", s.wmDate).putString("wm_text", s.wmText.take(WatermarkSpec.MAX_TEXT))
         .apply()
 }

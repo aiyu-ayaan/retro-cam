@@ -67,6 +67,12 @@ class CameraController(context: Context, initial: Filter) {
         get() = processor.strength
         set(value) { processor.strength = value }
 
+    /** How the phone is held (Surface.ROTATION_*): captures come out upright in landscape too. */
+    var targetRotation: Int = android.view.Surface.ROTATION_0
+        set(value) { field = value; imageCapture?.targetRotation = value }
+
+    private var requestedZoom = 1f
+
     var flashMode: Int = ImageCapture.FLASH_MODE_OFF
         set(value) { field = value; imageCapture?.flashMode = value }
 
@@ -84,6 +90,7 @@ class CameraController(context: Context, initial: Filter) {
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
             .setJpegQuality(100)
             .setFlashMode(flashMode)
+            .setTargetRotation(targetRotation)
             .setResolutionSelector(
                 ResolutionSelector.Builder()
                     .setAspectRatioStrategy(fourThree)
@@ -101,7 +108,12 @@ class CameraController(context: Context, initial: Filter) {
             .addEffect(FilmEffect(processor))
             .build()
         provider.unbindAll()
-        camera = provider.bindToLifecycle(owner, selector, group)
+        camera = provider.bindToLifecycle(owner, selector, group).also { cam ->
+            // The camera reopens at 1x after pause/resume; put the chosen lens back so the UI stays true.
+            cam.cameraInfo.cameraState.observe(owner) { state ->
+                if (state.type == androidx.camera.core.CameraState.Type.OPEN) cam.cameraControl.setZoomRatio(requestedZoom)
+            }
+        }
         imageCapture = capture
     }
 
@@ -155,6 +167,7 @@ class CameraController(context: Context, initial: Filter) {
         camera?.cameraInfo?.zoomState?.value?.let { it.minZoomRatio..it.maxZoomRatio } ?: 1f..1f
 
     fun setZoom(ratio: Float) {
+        requestedZoom = ratio
         camera?.cameraControl?.setZoomRatio(ratio)
     }
 
@@ -169,7 +182,7 @@ class CameraController(context: Context, initial: Filter) {
     }
 
     /** Takes one photo with the current look and saves it. Returns its MediaStore Uri. */
-    suspend fun capture(dateStamp: Boolean, aspect: Aspect = Aspect.THREE_FOUR, frame: Boolean = false): Uri {
+    suspend fun capture(dateStamp: Boolean, aspect: Aspect = Aspect.THREE_FOUR, frame: Boolean = false, watermark: WatermarkSpec? = null): Uri {
         val capture = checkNotNull(imageCapture) { "Camera not bound" }
         val look = filter
         val amount = strength
@@ -180,9 +193,7 @@ class CameraController(context: Context, initial: Filter) {
         var photo = offscreen.process(bitmap, rotation, look, amount, seed, Random.nextLong())
         return withContext(Dispatchers.IO) {
             try {
-                photo = PhotoShape.crop(photo, aspect.ratio)
-                if (dateStamp) DateStamp.draw(photo) // on the picture, inside any frame
-                if (frame) photo = PhotoShape.frame(photo)
+                photo = Finish.apply(photo, aspect, dateStamp, frame, watermark)
                 PhotoSaver.save(appContext, photo, jpeg)
             } finally {
                 photo.recycle()
